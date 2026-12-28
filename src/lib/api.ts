@@ -8,10 +8,11 @@ export type RunnerProfile = {
   interests: string[];
   skills: string[];
   constraints: Record<string, unknown>;
+  education_level?: string | null;
   completion_percent: number;
 };
 
-export type MeResponse = { id: string; email: string; full_name: string; role: string; profile: RunnerProfile | null };
+export type MeResponse = { id: string; email: string; full_name: string; role: string; email_verified?: boolean; has_password?: boolean; google_linked?: boolean; avatar_url?: string | null; profile: RunnerProfile | null };
 export type Resume = { id: string; filename: string; size_bytes: number; parse_status: string; extracted_facts: Record<string, unknown> };
 export type OpportunityMedia = { type?: string; media_type?: string; url?: string; poster?: string; alt_text?: string; title?: string };
 export type Opportunity = {
@@ -23,9 +24,16 @@ export type Opportunity = {
   value?: { label?: string; amount?: number; currency?: string; [key: string]: unknown };
   where?: { label?: string; mode?: string; [key: string]: unknown }; level?: string | null;
   required_documents?: string[]; application_steps?: string[]; matched_factors?: string[]; missing_requirements?: string[]; is_locked?: boolean;
+  share_code?: string | null; sponsored?: boolean; published_at?: string | null; locked?: false;
+  organisation?: { id: string; name: string; slug: string | null; logo_url: string | null; verified: boolean } | null;
 };
-export type OnboardingState = { completion_percent: number; missing_fields: string[]; can_enter_line: boolean; interests: string[]; skills: string[]; constraints: Record<string, unknown>; latest_resume: Resume | null };
-export type Move = { id: string; opportunity_id: string; status: string; notes?: string | null };
+export type Quota = { plan: 'free' | 'pro'; limit: number | null; used: number; remaining: number | null; resets_at: string };
+/** An opportunity beyond today's free quota: no summary, links or eligibility. */
+export type LineTeaser = { id: string; locked: true; category: string; location: string; deadline: string | null; organisation: { name: string; logo_url: string | null } | null; title_hint: string };
+export type LineItem = Opportunity | LineTeaser;
+export type LineResponse = { items: LineItem[]; quota: Quota; next_offset: number | null };
+export type OnboardingState = { completion_percent: number; nationality?: string | null; location?: string | null; career_stage?: string | null; education_level?: string | null; missing_fields: string[]; can_enter_line: boolean; interests: string[]; skills: string[]; constraints: Record<string, unknown>; latest_resume: Resume | null };
+export type Move = { id: string; opportunity_id: string; status: string; notes?: string | null; updated_at?: string | null; opportunity?: { id: string; title: string; category: string; deadline: string | null; share_code: string | null } | null };
 export type Notification = { id: string; notification_type: string; title: string; body: string; data: Record<string, unknown>; read_at: string | null; created_at: string };
 export type OperationsStatus = { services: Record<string, string>; backup: { status: string; manifest_key: string; completed_at?: string; age_hours?: number; run_id?: string }; configuration: { storage: boolean; malware_scanning: boolean; error_tracking: boolean; metrics: boolean; rate_limiting: boolean; retention: Record<string, number> }; billing?: BillingAdminHealth };
 export type AnalyticsOverview = { counts: Record<string, number>; opportunities_by_status: Record<string, number>; events_by_type: Record<string, number> };
@@ -92,7 +100,7 @@ export async function request<T>(path: string, init: RequestInit = {}, retried =
 export const auth = (token = ''): HeadersInit => ({ Authorization: `Bearer ${token || session.access()}` });
 
 export const twualApi = {
-  register: (body: { email: string; full_name: string; password: string }) => request<{ access_token: string; refresh_token: string }>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  register: (body: { email: string; full_name: string; password: string; accept_terms: boolean }) => request<{ access_token: string; refresh_token: string }>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: { email: string; password: string }) => request<{ access_token: string; refresh_token: string }>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   getProfile: (token: string) => request<MeResponse>('/me', { headers: auth(token) }),
   updateProfile: (token: string, body: Partial<RunnerProfile>) => request<{ profile: RunnerProfile }>('/me', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) }),
@@ -102,7 +110,7 @@ export const twualApi = {
   parseResume: (token: string, resumeId: string) => request<Resume>(`/me/resume/${resumeId}/parse`, { method: 'POST', headers: auth(token) }),
   getLine: (token: string, query: { search?: string; category?: string; location?: string; sort?: string; locked_only?: boolean; deadline_within_days?: number; effort?: string; offset?: number; limit?: number } = {}) => {
     const params = new URLSearchParams(); Object.entries(query).forEach(([key, value]) => { if (value !== undefined && value !== '') params.set(key, String(value)); });
-    return request<Opportunity[]>(`/line${params.toString() ? `?${params}` : ''}`, { headers: auth(token) });
+    return request<LineResponse>(`/line${params.toString() ? `?${params}` : ''}`, { headers: auth(token) });
   },
   getLineFacets: (token: string) => request<LineFacets>('/line/facets', { headers: auth(token) }),
   getOpportunity: (token: string, id: string) => request<Opportunity>(`/line/${id}`, { headers: auth(token) }),
