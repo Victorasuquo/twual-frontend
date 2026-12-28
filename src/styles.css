@@ -540,3 +540,7 @@ a.button { display:inline-block; text-align:center; }
 .line-section h2 em,.open-section h2 em,.footer-parallax h2 em,.partner-final h2 em { color:var(--yellow); }
 .footer-parallax-copy .button,.partner-final .button { align-self:flex-start; }
 .how-intro>p:not(.kicker) { max-width:360px; margin:28px 0 0; color:var(--muted); font-size:15px; line-height:1.65; }
+.page-loading { min-height: 100vh; display: grid; place-items: center; }
+.page-loading .mark { animation: page-loading-pulse 1.2s ease-in-out infinite; }
+@keyframes page-loading-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .page-loading .mark { animation: none; } }

@@ -1,16 +1,30 @@
+import { lazy, Suspense } from 'react'
 import type { JSX } from 'react'
 import { matchPath, usePathname } from './lib/router'
-import { AuthCallback, ResetPasswordPage, VerifyEmailPage } from './auth'
-import { NotificationSettingsPage } from './notifications'
-import { ReelsPage } from './reels'
-import { SharedOpportunityPage, SharedReelPage, ShareLinkResolver } from './share'
-import { OrgProfilePage } from './orgs'
-import { LegalPage, OrganisationsPage, PricingPage, StoriesPage } from './landing/pages'
 import { Landing } from './landing/Landing'
-import { InfoPageView } from './landing/info'
-import RunnerExperience from './runner'
-import SourceWorkspace from './source'
-import AdminWorkspace from './admin'
+
+// Marketing pages load with the landing bundle; the app surfaces are split so a Runner on a
+// phone downloads only the screen they opened.
+const named = <T,>(loader: () => Promise<T>, key: keyof T) => lazy(async () => ({ default: (await loader())[key] as unknown as () => JSX.Element }))
+const RunnerExperience = lazy(() => import('./runner'))
+const SourceWorkspace = lazy(() => import('./source'))
+const AdminWorkspace = lazy(() => import('./admin'))
+const AuthCallback = named(() => import('./auth'), 'AuthCallback')
+const VerifyEmailPage = named(() => import('./auth'), 'VerifyEmailPage')
+const ResetPasswordPage = named(() => import('./auth'), 'ResetPasswordPage')
+const NotificationSettingsPage = named(() => import('./notifications'), 'NotificationSettingsPage')
+const ReelsPage = named(() => import('./reels'), 'ReelsPage')
+const SharedOpportunityPage = lazy(async () => ({ default: (await import('./share')).SharedOpportunityPage }))
+const SharedReelPage = lazy(async () => ({ default: (await import('./share')).SharedReelPage }))
+const ShareLinkResolver = lazy(async () => ({ default: (await import('./share')).ShareLinkResolver }))
+const OrgProfilePage = lazy(async () => ({ default: (await import('./orgs')).OrgProfilePage }))
+const LegalPage = lazy(async () => ({ default: (await import('./landing/pages')).LegalPage }))
+const PricingPage = named(() => import('./landing/pages'), 'PricingPage')
+const StoriesPage = named(() => import('./landing/pages'), 'StoriesPage')
+const OrganisationsPage = named(() => import('./landing/pages'), 'OrganisationsPage')
+const InfoPageView = lazy(async () => ({ default: (await import('./landing/info')).InfoPageView }))
+
+function PageLoading() { return <main className="page-loading" aria-busy="true"><span className="mark" aria-hidden="true">t</span><span className="sr-only">Loading…</span></main> }
 
 const pages: [string, (params: Record<string, string>) => JSX.Element][] = [
   ['/', () => <Landing />],
@@ -38,11 +52,15 @@ const pages: [string, (params: Record<string, string>) => JSX.Element][] = [
   ['/orgs/:slug', ({ slug }) => <OrgProfilePage slug={slug} />],
 ]
 
-function App() {
-  const pathname = usePathname()
+function route(pathname: string): JSX.Element {
   if (pathname === '/app' || pathname.startsWith('/app/')) return <RunnerExperience />
   for (const [pattern, render] of pages) { const params = matchPath(pattern, pathname); if (params) return render(params) }
   return <Landing />
+}
+
+function App() {
+  const pathname = usePathname()
+  return <Suspense fallback={<PageLoading />}>{route(pathname)}</Suspense>
 }
 
 export default App
