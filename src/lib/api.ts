@@ -55,15 +55,26 @@ export class ApiError extends Error {
 }
 
 let refreshing: Promise<boolean> | null = null
+/**
+ * Refresh tokens are single-use on the server: replaying a spent one revokes every session.
+ * So refreshes are serialised across tabs with the Web Locks API, and a tab that waited for
+ * the lock re-reads the session first, because another tab has usually already refreshed it.
+ */
 async function refreshSession(): Promise<boolean> {
-  const refresh_token = session.refresh()
-  if (!refresh_token) return false
-  refreshing ??= (async () => {
+  const staleRefresh = session.refresh()
+  if (!staleRefresh) return false
+  const run = async () => {
+    const current = session.refresh()
+    if (!current) return false
+    if (current !== staleRefresh) return true // another tab refreshed while we waited
     try {
-      const response = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token }) })
-      if (!response.ok) { session.clear(); return false }
+      const response = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: current }) })
+      if (!response.ok) { if (response.status === 401) session.clear(); return false }
       session.set(await response.json()); return true
-    } catch { return false } finally { setTimeout(() => { refreshing = null }, 0) }
+    } catch { return false }
+  }
+  refreshing ??= (async () => {
+    try { return navigator.locks ? await navigator.locks.request('twual-refresh', run) : await run() } finally { setTimeout(() => { refreshing = null }, 0) }
   })()
   return refreshing
 }
