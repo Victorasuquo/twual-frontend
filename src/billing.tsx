@@ -1,47 +1,83 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BillingCheckoutStatus, BillingPayment, BillingSummary, twualApi } from './lib/api'
+import { BillingCheckoutStatus, BillingPayment, BillingPlan, BillingSummary, twualApi } from './lib/api'
+import { billingApi, PRO_PLAN_CODE, Quota } from './lib/api/billing'
+import './styles/billing.css'
+
+const FREE_DAILY_LIMIT = 5
+const PRO_FALLBACK: BillingPlan = { code: PRO_PLAN_CODE, display_name: 'Twual Pro', price_minor: 99900, currency: 'NGN', interval: 'monthly', features: ['Unlimited opportunities every day', 'Early alerts on new matches', 'Application tracking reminders', 'Priority support'], active: true, paystack_configured: true }
 
 function naira(amount: number, currency = 'NGN') { return new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount / 100) }
 function dateLabel(value?: string | null) { return value ? new Date(value).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not available yet' }
+function resetLabel(value: string) { const at = new Date(value); return Number.isNaN(at.getTime()) ? 'at midnight, Lagos time' : `at ${at.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}${at.toDateString() === new Date().toDateString() ? ' today' : ' tomorrow'} (midnight in Lagos)` }
 function statusCopy(summary: BillingSummary) {
-  if (!summary.entitlement_active) return { label: 'Free plan', tone: 'neutral', detail: 'Your Line stays free. Upgrade when you want more planning tools.' }
-  if (summary.subscription?.cancel_at_period_end) return { label: 'Plus · ending at period end', tone: 'warning', detail: `Your access remains active until ${dateLabel(summary.next_billing_date)}.` }
-  return { label: 'Plus · active', tone: 'good', detail: `Next billing date: ${dateLabel(summary.next_billing_date)}.` }
+  if (!summary.entitlement_active) return { label: 'Twual Free', tone: 'neutral', detail: `You can open ${FREE_DAILY_LIMIT} opportunities a day, across every category. Go Pro for unlimited access.` }
+  if (summary.subscription?.cancel_at_period_end) return { label: 'Twual Pro · ending', tone: 'warning', detail: `Renewal is off. Pro stays active until ${dateLabel(summary.next_billing_date)}, then you return to ${FREE_DAILY_LIMIT} a day.` }
+  return { label: 'Twual Pro · active', tone: 'good', detail: `Unlimited opportunities every day. Next billing date: ${dateLabel(summary.next_billing_date)}.` }
+}
+
+function QuotaMeter({ quota, failed }: { quota: Quota | null; failed: boolean }) {
+  if (!quota) return <section className="billing-quota" aria-live="polite"><p className="kicker">TODAY’S OPPORTUNITIES</p><p className="billing-quota-unavailable">{failed ? 'We could not load today’s count. It will show here once you are back online.' : 'Checking today’s count…'}</p></section>
+  if (quota.plan === 'pro' || quota.limit === null) return <section className="billing-quota" aria-labelledby="quota-title"><div className="billing-quota-head"><p className="kicker" id="quota-title">TODAY’S OPPORTUNITIES</p><span className="kicker">UNLIMITED</span></div><p className="billing-quota-count">{quota.used}<small>opened today</small></p><p className="billing-quota-note">Twual Pro has no daily cap. Open as many opportunities as you need.</p></section>
+  const limit = quota.limit, used = Math.min(quota.used, limit), remaining = quota.remaining ?? Math.max(0, limit - used), full = remaining === 0
+  return <section className="billing-quota" aria-labelledby="quota-title">
+    <div className="billing-quota-head"><p className="kicker" id="quota-title">TODAY’S OPPORTUNITIES</p><span className="kicker">FREE · {limit} A DAY</span></div>
+    <p className="billing-quota-count">{used} of {limit}<small>opened today</small></p>
+    <div className={`billing-quota-bar${full ? ' is-full' : ''}`} role="progressbar" aria-label="Opportunities opened today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} aria-valuetext={`${used} of ${limit} opened, ${remaining} left`}><span style={{ width: `${limit ? (used / limit) * 100 : 100}%` }} /></div>
+    <p className="billing-quota-note">{full ? `You have used today’s ${limit}. New picks unlock ${resetLabel(quota.resets_at)}. Opportunities you already opened today stay open.` : `${remaining} left today. Your count resets ${resetLabel(quota.resets_at)}. Re-opening one you have seen today is free.`}</p>
+  </section>
+}
+
+function PlanCompare({ pro, isPro, busy, onUpgrade }: { pro: BillingPlan; isPro: boolean; busy: boolean; onUpgrade: () => void }) {
+  return <section className="billing-compare" aria-label="Compare plans">
+    <article className={isPro ? '' : 'is-current'}>{!isPro && <span className="billing-current-tag">YOUR PLAN</span>}<p className="kicker">TWUAL FREE</p><strong>{naira(0)}</strong><ul><li><span>✓</span>{FREE_DAILY_LIMIT} opportunities a day</li><li><span>✓</span>Every category, including scholarships and funded study</li><li><span>✓</span>Your Line, Locker and Trail</li><li><span>✓</span>Reels and shared links</li></ul></article>
+    <article className={`is-pro${isPro ? ' is-current' : ''}`}>{isPro && <span className="billing-current-tag">YOUR PLAN</span>}<p className="kicker">{pro.display_name.toUpperCase()}</p><strong>{naira(pro.price_minor, pro.currency)}<small>/ month</small></strong><ul>{pro.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>{!isPro && (pro.paystack_configured === false ? <p className="billing-unavailable">Payments are not available yet. Please check back soon.</p> : <button className="button button-accent" onClick={onUpgrade} disabled={busy}>{busy ? 'Opening checkout…' : `Go Pro for ${naira(pro.price_minor, pro.currency)}/month ↗`}</button>)}</article>
+  </section>
 }
 
 export function BillingPanel({ token, onBack }: { token: string; onBack: () => void }) {
   const [summary, setSummary] = useState<BillingSummary | null>(null)
   const [payments, setPayments] = useState<BillingPayment[]>([])
+  const [pro, setPro] = useState<BillingPlan>(PRO_FALLBACK)
+  const [quota, setQuota] = useState<Quota | null>(null)
+  const [quotaFailed, setQuotaFailed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const load = async () => { setLoading(true); setError(''); try { const [nextSummary, nextPayments] = await Promise.all([twualApi.getBillingSummary(token), twualApi.getBillingPayments(token)]); setSummary(nextSummary); setPayments(nextPayments) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not load billing') } finally { setLoading(false) } }
+  const load = async () => {
+    setLoading(true); setError('')
+    billingApi.getQuota(token).then(next => { setQuota(next); setQuotaFailed(false) }).catch(() => setQuotaFailed(true))
+    twualApi.getBillingPlans().then(plans => { const match = plans.find(plan => plan.code === PRO_PLAN_CODE); if (match) setPro(match) }).catch(() => undefined)
+    try { const [nextSummary, nextPayments] = await Promise.all([twualApi.getBillingSummary(token), twualApi.getBillingPayments(token)]); setSummary(nextSummary); setPayments(nextPayments) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not load billing') } finally { setLoading(false) }
+  }
   useEffect(() => { void load() }, [])
   const state = useMemo(() => summary ? statusCopy(summary) : null, [summary])
-  const upgrade = async () => { setBusy(true); setError(''); try { const checkout = await twualApi.startBillingCheckout(token); window.location.assign(checkout.authorization_url) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not start Paystack checkout'); setBusy(false) } }
-  const cancel = async () => { if (!window.confirm('Cancel renewal for Twual Plus? Your access will stay active until the current paid period ends.')) return; setBusy(true); try { await twualApi.cancelBillingSubscription(token); await load() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not cancel subscription') } finally { setBusy(false) } }
-  const resume = async () => { setBusy(true); try { await twualApi.resumeBillingSubscription(token); await load() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not resume subscription') } finally { setBusy(false) } }
-  if (loading) return <div className="billing-panel"><div className="billing-skeleton" /><div className="billing-skeleton billing-skeleton-short" /></div>
-  if (error && !summary) return <div className="workspace-panel billing-panel"><p className="kicker">BILLING</p><h2>We could not open<br /><em>your plan details.</em></h2><p className="form-error">{error}</p><button className="button button-dark" onClick={() => void load()}>Try again ↗</button></div>
+  const upgrade = async () => { setBusy(true); setError(''); try { const checkout = await twualApi.startBillingCheckout(token, PRO_PLAN_CODE); window.location.assign(checkout.authorization_url) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not start Paystack checkout'); setBusy(false) } }
+  const cancel = async () => { if (!window.confirm(`Turn off renewal for Twual Pro? Pro stays active until the end of the period you have paid for, then you go back to ${FREE_DAILY_LIMIT} opportunities a day.`)) return; setBusy(true); setError(''); try { await twualApi.cancelBillingSubscription(token); await load() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not cancel subscription') } finally { setBusy(false) } }
+  const resume = async () => { setBusy(true); setError(''); try { await twualApi.resumeBillingSubscription(token); await load() } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not resume subscription') } finally { setBusy(false) } }
+  if (loading && !summary) return <div className="billing-panel" aria-busy="true"><span className="billing-sr-only">Loading your plan…</span><div className="billing-skeleton" /><div className="billing-skeleton billing-skeleton-short" /></div>
+  if (error && !summary) return <div className="workspace-panel billing-panel"><p className="kicker">BILLING</p><h2>We could not open<br /><em>your plan details.</em></h2><p className="form-error" role="alert">{error}</p><button className="button button-dark" onClick={() => void load()}>Try again ↗</button></div>
   if (!summary || !state) return null
+  const isPro = summary.entitlement_active
   return <div className="billing-panel">
     <div className="billing-topline"><button className="text-link" onClick={onBack}>← Back to The Line</button><span>SECURE PAYMENTS BY PAYSTACK</span></div>
-    {error && <p className="form-error billing-error">{error}</p>}
+    {error && <p className="form-error billing-error" role="alert">{error}</p>}
     <section className={`billing-status-card tone-${state.tone}`}>
       <div><p className="kicker">CURRENT PLAN</p><h2>{state.label}</h2><p>{state.detail}</p></div>
-      <div className="billing-status-mark" aria-hidden="true">{summary.entitlement_active ? '＋' : '○'}</div>
-      {!summary.entitlement_active && <button className="button button-accent" onClick={() => void upgrade()} disabled={busy}>{busy ? 'Opening checkout…' : 'Upgrade to Plus ↗'}</button>}
-      {summary.entitlement_active && summary.subscription?.cancel_at_period_end && <button className="button button-dark" onClick={() => void resume()} disabled={busy}>{busy ? 'Resuming…' : 'Resume renewal'}</button>}
-      {summary.entitlement_active && !summary.subscription?.cancel_at_period_end && <button className="button button-outline" onClick={() => void cancel()} disabled={busy}>{busy ? 'Updating…' : 'Cancel renewal'}</button>}
+      <div className="billing-status-mark" aria-hidden="true">{isPro ? '∞' : FREE_DAILY_LIMIT}</div>
+      {!isPro && pro.paystack_configured !== false && <button className="button button-accent" onClick={() => void upgrade()} disabled={busy}>{busy ? 'Opening checkout…' : 'Go Pro ↗'}</button>}
+      {isPro && summary.subscription?.cancel_at_period_end && <button className="button button-dark" onClick={() => void resume()} disabled={busy}>{busy ? 'Resuming…' : 'Turn renewal back on'}</button>}
+      {isPro && !summary.subscription?.cancel_at_period_end && summary.subscription?.provider_subscription_ref && <button className="button button-outline" onClick={() => void cancel()} disabled={busy}>{busy ? 'Updating…' : 'Cancel renewal'}</button>}
     </section>
+    <QuotaMeter quota={quota} failed={quotaFailed} />
+    <PlanCompare pro={pro} isPro={isPro} busy={busy} onUpgrade={() => void upgrade()} />
     <section className="billing-overview-grid">
-      <article><span>MONTHLY PRICE</span><strong>{naira(summary.entitlement_active ? summary.current_plan.price_minor : 0)}</strong><small>{summary.entitlement_active ? 'Twual Plus · monthly' : 'Discovery remains free'}</small></article>
-      <article><span>PAYMENT STATUS</span><strong>{summary.latest_payment_status ? summary.latest_payment_status.replaceAll('_', ' ') : 'No payments yet'}</strong><small>{summary.pending_checkout ? 'Checkout pending confirmation' : 'Webhook-confirmed records only'}</small></article>
-      <article><span>NEXT BILLING DATE</span><strong>{summary.entitlement_active ? dateLabel(summary.next_billing_date) : '—'}</strong><small>{summary.subscription?.cancel_at_period_end ? 'Renewal is off' : 'Your plan timing'}</small></article>
+      <article><span>MONTHLY PRICE</span><strong>{naira(isPro ? summary.current_plan.price_minor : 0)}</strong><small>{isPro ? 'Twual Pro · monthly' : `Free · ${FREE_DAILY_LIMIT} a day`}</small></article>
+      <article><span>PAYMENT STATUS</span><strong>{summary.latest_payment_status ? summary.latest_payment_status.replaceAll('_', ' ') : 'No payments yet'}</strong><small>{summary.pending_checkout ? 'Checkout waiting for Paystack confirmation' : 'Only Paystack-confirmed payments count'}</small></article>
+      <article><span>NEXT BILLING DATE</span><strong>{isPro ? dateLabel(summary.next_billing_date) : '—'}</strong><small>{summary.subscription?.cancel_at_period_end ? 'Renewal is off' : isPro ? 'Renews monthly' : 'No subscription'}</small></article>
     </section>
-    <section className="billing-features"><div><p className="kicker">TWUAL PLUS</p><h2>Pay for momentum,<br /><em>never access to hope.</em></h2><p>Plus adds planning and reminder tools. It never changes your eligibility, Fit Score, ranking or access to free opportunities.</p></div><ul>{summary.current_plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul></section>
-    <section className="billing-history"><div className="dashboard-section-head"><div><p className="kicker">PAYMENT HISTORY</p><h2>Your receipts<br /><em>in one place.</em></h2></div></div>{payments.length ? <div className="billing-payment-list">{payments.map(payment => <article key={payment.id}><div><strong>{payment.reference}</strong><small>{dateLabel(payment.paid_at)}{payment.channel ? ` · ${payment.channel}` : ''}</small></div><div><strong>{naira(payment.amount, payment.currency)}</strong><span className={`billing-payment-status status-${payment.status}`}>{payment.status}</span></div>{payment.receipt_url ? <a href={payment.receipt_url} target="_blank" rel="noreferrer">Receipt ↗</a> : <span className="muted">Receipt record</span>}</article>)}</div> : <div className="billing-empty"><span>01</span><div><h3>No payments yet.</h3><p>Your Paystack-confirmed payment records will appear here after your first successful upgrade.</p></div></div>}</section>
-    <p className="billing-footnote">Twual does not store card details. Paystack processes payment, while Twual keeps only the references needed to show your plan and receipts.</p>
+    <section className="billing-features"><div><p className="kicker">HOW PRO WORKS</p><h2>Pro removes the cap,<br /><em>not your chances.</em></h2><p>Free and Pro see the same opportunities in every category, including scholarships. Pro removes the daily limit and adds alerts and reminders. It never changes your eligibility, Fit Score or ranking.</p></div><ul>{pro.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul></section>
+    <section className="billing-history"><div className="dashboard-section-head"><div><p className="kicker">PAYMENT HISTORY</p><h2>Your receipts<br /><em>in one place.</em></h2></div></div>{payments.length ? <div className="billing-payment-list">{payments.map(payment => <article key={payment.id}><div><strong>{payment.reference}</strong><small>{dateLabel(payment.paid_at)}{payment.channel ? ` · ${payment.channel}` : ''}</small></div><div><strong>{naira(payment.amount, payment.currency || 'NGN')}</strong><span className={`billing-payment-status status-${payment.status}`}>{payment.status}</span></div>{payment.receipt_url ? <a href={payment.receipt_url} target="_blank" rel="noreferrer">Receipt ↗</a> : <span className="muted">Receipt record</span>}</article>)}</div> : <div className="billing-empty"><span>01</span><div><h3>No payments yet.</h3><p>Your Paystack-confirmed payments will show here after you go Pro.</p></div></div>}</section>
+    <p className="billing-footnote">Twual does not store card details. Paystack processes payment, and Twual keeps only the references needed to show your plan and receipts.</p>
   </div>
 }
 
@@ -53,6 +89,6 @@ export function BillingResult({ token, onBack }: { token: string; onBack: () => 
   const check = async (verify = false) => { if (!reference) { setChecking(false); setError('No Paystack checkout reference was found.'); return } try { const next = verify ? await twualApi.verifyBillingCheckout(token, reference) : await twualApi.getBillingCheckout(token, reference); setResult(next); if (next.status === 'pending' && !verify) setTimeout(() => void check(true), 1800) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not confirm payment') } finally { setChecking(false) } }
   useEffect(() => { void check() }, [])
   const status = result?.status || (checking ? 'pending' : 'failed')
-  const heading = status === 'success' ? 'Plus is ready.' : status === 'pending' ? 'Payment is being confirmed.' : status === 'expired' ? 'This checkout expired.' : 'Payment needs another try.'
-  return <main className="billing-result"><a className="wordmark" href="/"> <span className="mark">t</span> twual</a><section className={`billing-result-card result-${status}`}><span className="billing-result-icon">{status === 'success' ? '✓' : status === 'pending' ? '…' : '!'}</span><p className="kicker">PAYSTACK CHECKOUT</p><h1>{heading}</h1><p>{error || result?.message || (status === 'success' ? 'Your Twual Plus tools are now available.' : status === 'pending' ? 'Keep this page open for a moment. We only activate access after Paystack confirms the payment.' : 'No charge will be treated as active until Paystack confirms it.')}</p>{status === 'success' ? <button className="button button-accent" onClick={onBack}>Open my dashboard ↗</button> : <div className="billing-result-actions"><button className="button button-dark" onClick={() => { setChecking(true); void check(true) }} disabled={checking}>{checking ? 'Checking…' : 'Check again'}</button><button className="button button-outline" onClick={onBack}>Back to billing</button></div>}</section><p className="billing-footnote">Reference: {reference || 'not supplied'}</p></main>
+  const heading = status === 'success' ? 'Twual Pro is ready.' : status === 'pending' ? 'Payment is being confirmed.' : status === 'expired' ? 'This checkout expired.' : 'Payment needs another try.'
+  return <main className="billing-result"><a className="wordmark" href="/"> <span className="mark">t</span> twual</a><section className={`billing-result-card result-${status}`} aria-live="polite"><span className="billing-result-icon" aria-hidden="true">{status === 'success' ? '✓' : status === 'pending' ? '…' : '!'}</span><p className="kicker">PAYSTACK CHECKOUT</p><h1>{heading}</h1><p>{error || result?.message || (status === 'success' ? 'You now have unlimited opportunities every day.' : status === 'pending' ? 'Keep this page open for a moment. Pro only switches on after Paystack confirms your payment.' : 'Nothing is charged as active until Paystack confirms the payment.')}</p>{status === 'success' ? <button className="button button-accent" onClick={onBack}>Open my plan ↗</button> : <div className="billing-result-actions"><button className="button button-dark" onClick={() => { setChecking(true); void check(true) }} disabled={checking}>{checking ? 'Checking…' : 'Check again'}</button><button className="button button-outline" onClick={onBack}>Back to billing</button></div>}</section><p className="billing-footnote">Reference: {reference || 'not supplied'}</p></main>
 }

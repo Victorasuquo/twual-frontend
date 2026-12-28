@@ -1,0 +1,28 @@
+/* Twual Pro billing: daily quota meter and Free vs Pro comparison (workstream C). */
+.billing-quota { display:grid; gap:14px; margin:16px 0; padding:24px; border:1px solid var(--line); border-radius:16px; background:#fffaf0; }
+.billing-quota-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.billing-quota-head .kicker { margin:0; }
+.billing-quota-count { margin:0; font-size:clamp(28px,6vw,40px); font-weight:760; letter-spacing:-.06em; line-height:1; }
+.billing-quota-count small { margin-left:6px; color:var(--muted); font-size:13px; font-weight:600; letter-spacing:0; }
+.billing-quota-bar { height:10px; border-radius:999px; background:rgba(24,77,56,.12); overflow:hidden; }
+.billing-quota-bar span { display:block; height:100%; border-radius:inherit; background:var(--green); transition:width .4s ease; }
+.billing-quota-bar.is-full span { background:#b0471f; }
+.billing-quota p.billing-quota-note { margin:0; color:var(--muted); font-size:13px; line-height:1.55; }
+.billing-quota-unavailable { color:var(--muted); font-size:13px; }
+.billing-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:16px 0; }
+.billing-compare article { display:grid; align-content:start; gap:10px; padding:24px; border:1px solid var(--line); border-radius:16px; }
+.billing-compare article.is-pro { color:var(--paper); background:var(--green); border-color:var(--green); }
+.billing-compare article.is-pro .kicker { color:var(--yellow); }
+.billing-compare article.is-current { box-shadow:0 0 0 3px var(--yellow); }
+.billing-compare .kicker { margin:0; }
+.billing-compare strong { font-size:34px; letter-spacing:-.07em; line-height:1; }
+.billing-compare strong small { margin-left:4px; font-size:12px; letter-spacing:0; font-weight:600; }
+.billing-compare ul { display:grid; gap:8px; margin:6px 0 0; padding:0; list-style:none; font-size:13px; line-height:1.45; }
+.billing-compare li { display:flex; gap:8px; }
+.billing-compare li span { flex:none; font-weight:800; }
+.billing-compare .billing-current-tag { justify-self:start; padding:4px 10px; border-radius:999px; background:var(--yellow); color:var(--ink); font:500 10px/1.4 'DM Mono',monospace; letter-spacing:.08em; }
+.billing-compare .button { justify-self:start; margin-top:8px; }
+.billing-compare .billing-unavailable { margin:6px 0 0; color:#c3d0c5; font-size:12px; }
+@media (max-width:700px) { .billing-compare { grid-template-columns:1fr; } .billing-quota,.billing-compare article { padding:20px; } }
+@media (prefers-reduced-motion:reduce) { .billing-quota-bar span { transition:none; } }
+.billing-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
