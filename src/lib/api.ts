@@ -1,0 +1,122 @@
+export type RunnerProfile = {
+  id: string;
+  nationality: string | null;
+  location: string | null;
+  career_stage: string | null;
+  interests: string[];
+  skills: string[];
+  constraints: Record<string, unknown>;
+  completion_percent: number;
+};
+
+export type MeResponse = { id: string; email: string; full_name: string; role: string; profile: RunnerProfile | null };
+export type Resume = { id: string; filename: string; size_bytes: number; parse_status: string; extracted_facts: Record<string, unknown> };
+export type OpportunityMedia = { type?: string; media_type?: string; url?: string; poster?: string; alt_text?: string; title?: string };
+export type Opportunity = {
+  id: string; title: string; summary: string; category: string; location: string; application_url: string; source_url: string;
+  deadline: string | null; benefits: string[]; eligibility: Record<string, unknown>; status: string; verification_label: string;
+  fit_score?: number | null; fit_reason?: string | null; subcategory?: string | null;
+  source?: { name?: string; tier?: string; initials?: string; logo?: string }; media?: OpportunityMedia[];
+  deadline_status?: string; effort?: { label?: string; minutes?: number | null };
+  value?: { label?: string; amount?: number; currency?: string; [key: string]: unknown };
+  where?: { label?: string; mode?: string; [key: string]: unknown }; level?: string | null;
+  required_documents?: string[]; application_steps?: string[]; matched_factors?: string[]; missing_requirements?: string[]; is_locked?: boolean;
+};
+export type OnboardingState = { completion_percent: number; missing_fields: string[]; can_enter_line: boolean; interests: string[]; skills: string[]; constraints: Record<string, unknown>; latest_resume: Resume | null };
+export type Move = { id: string; opportunity_id: string; status: string; notes?: string | null };
+export type Notification = { id: string; notification_type: string; title: string; body: string; data: Record<string, unknown>; read_at: string | null; created_at: string };
+export type OperationsStatus = { services: Record<string, string>; backup: { status: string; manifest_key: string; completed_at?: string; age_hours?: number; run_id?: string }; configuration: { storage: boolean; malware_scanning: boolean; error_tracking: boolean; metrics: boolean; rate_limiting: boolean; retention: Record<string, number> }; billing?: BillingAdminHealth };
+export type AnalyticsOverview = { counts: Record<string, number>; opportunities_by_status: Record<string, number>; events_by_type: Record<string, number> };
+export type LineFacets = { categories: string[]; locations: string[]; efforts: string[]; total: number };
+export type Source = { id: string; name: string; organisation_type: string; website?: string | null; role: string; verified: boolean; verification_tier: string };
+export type SourceAnalytics = { organisation_id: string; totals: Record<string, number>; by_opportunity: Record<string, Record<string, number>> };
+export type IngestionCandidate = { id: string; source_url: string; title: string; summary: string; category: string; location: string; application_url: string; deadline: string | null; benefits: string[]; eligibility: Record<string, unknown>; confidence: number; status: string; duplicate_of: string | null; raw_snapshot_ref: string | null };
+export type SheetSyncConfig = { enabled: boolean; spreadsheet_id: string; source_url: string; sheet_name: string; last_synced_at: string | null };
+export type SheetSyncRun = { id: string; spreadsheet_id: string; source_url: string; sheet_name: string; status: string; total_rows: number; candidate_rows: number; rejected_rows: number; duplicate_rows: number; warning_rows: number; error_message: string | null; started_at: string; completed_at: string | null };
+export type SheetSyncRow = { id: string; run_id: string; row_number: number; sheet_record_id: string | null; dedupe_key: string; title: string; provider: string; status: string; candidate_id: string | null; image_url: string | null; normalized_data: Record<string, unknown>; validation_errors: string[]; warnings: string[] };
+export type SheetSyncRunDetail = SheetSyncRun & { rows: SheetSyncRow[] };
+export type BillingPlan = { code: string; display_name: string; price_minor: number; currency: string; interval: string; features: string[]; active: boolean; paystack_configured?: boolean };
+export type Subscription = { id: string; plan_code: string; status: string; provider_subscription_ref: string | null; current_period_end?: string | null; cancel_at_period_end?: boolean; cancelled_at?: string | null; last_payment_status?: string | null };
+export type BillingPayment = { id: string; reference: string; amount: number; currency: string; channel: string | null; status: string; paid_at: string | null; receipt_url?: string | null };
+export type BillingSummary = { current_plan: BillingPlan; subscription: Subscription | null; entitlement_active: boolean; pending_checkout: boolean; latest_payment_status: string | null; next_billing_date: string | null };
+export type BillingCheckout = { reference: string; authorization_url: string; checkout_session_id: string; status: string };
+export type BillingCheckoutStatus = { reference: string; status: string; plan_code: string; authorization_url?: string | null; payment_status?: string | null; subscription_status?: string | null; entitlement_active: boolean; message?: string | null };
+export type BillingAdminHealth = { configured: boolean; environment: string; plan_code_configured: boolean; webhook_url_configured: boolean; last_received_webhook?: string | null; last_processed_webhook?: string | null; failed_webhook_count: number; duplicate_event_count: number; pending_payment_count: number; failed_payment_count: number; subscription_states: Record<string, number> };
+
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api/v1';
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (!response.ok) {
+    const detail = await response.text();
+    let message = detail || `Twual API request failed: ${response.status}`;
+    try { const parsed = JSON.parse(detail) as { detail?: string }; if (parsed.detail) message = parsed.detail; } catch { /* plain response */ }
+    throw new Error(message);
+  }
+  return response.status === 204 ? (undefined as T) : response.json();
+}
+const auth = (token: string): HeadersInit => ({ Authorization: `Bearer ${token}` });
+
+export const twualApi = {
+  register: (body: { email: string; full_name: string; password: string }) => request<{ access_token: string; refresh_token: string }>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: { email: string; password: string }) => request<{ access_token: string; refresh_token: string }>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  getProfile: (token: string) => request<MeResponse>('/me', { headers: auth(token) }),
+  updateProfile: (token: string, body: Partial<RunnerProfile>) => request<{ profile: RunnerProfile }>('/me', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) }),
+  getOnboarding: (token: string) => request<OnboardingState>('/me/onboarding', { headers: auth(token) }),
+  updateOnboarding: (token: string, body: { profile?: Partial<RunnerProfile>; constraints?: Record<string, unknown> }) => request<OnboardingState>('/me/onboarding', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) }),
+  uploadResume: (token: string, file: File) => { const form = new FormData(); form.append('file', file); return request<Resume>('/me/resume', { method: 'POST', headers: auth(token), body: form }); },
+  parseResume: (token: string, resumeId: string) => request<Resume>(`/me/resume/${resumeId}/parse`, { method: 'POST', headers: auth(token) }),
+  getLine: (token: string, query: { search?: string; category?: string; location?: string; sort?: string; locked_only?: boolean; deadline_within_days?: number; effort?: string; offset?: number; limit?: number } = {}) => {
+    const params = new URLSearchParams(); Object.entries(query).forEach(([key, value]) => { if (value !== undefined && value !== '') params.set(key, String(value)); });
+    return request<Opportunity[]>(`/line${params.toString() ? `?${params}` : ''}`, { headers: auth(token) });
+  },
+  getLineFacets: (token: string) => request<LineFacets>('/line/facets', { headers: auth(token) }),
+  getOpportunity: (token: string, id: string) => request<Opportunity>(`/line/${id}`, { headers: auth(token) }),
+  getEligibility: (token: string, id: string) => request<{ matched: string[]; missing: string[]; requirements: Record<string, unknown> }>(`/line/${id}/eligibility`, { headers: auth(token) }),
+  getMedia: (token: string, id: string) => request<OpportunityMedia[]>(`/line/${id}/media`, { headers: auth(token) }),
+  getLocker: (token: string) => request<Opportunity[]>('/locker', { headers: auth(token) }),
+  lock: (token: string, id: string) => request<{ status: string }>(`/opportunities/${id}/lock`, { method: 'POST', headers: auth(token) }),
+  unlock: (token: string, id: string) => request<void>(`/opportunities/${id}/lock`, { method: 'DELETE', headers: auth(token) }),
+  move: (token: string, id: string, body: { status: string; notes?: string }) => request<Move>(`/opportunities/${id}/move`, { method: 'POST', headers: auth(token), body: JSON.stringify(body) }),
+  getTrail: (token: string) => request<Move[]>('/trail', { headers: auth(token) }),
+  feedback: (token: string, id: string, action: 'dismiss' | 'not_relevant' | 'seen') => request<{ status: string }>(`/opportunities/${id}/feedback`, { method: 'POST', headers: auth(token), body: JSON.stringify({ action }) }),
+  report: (token: string, id: string, reason: string, details?: string) => request(`/opportunities/${id}/report`, { method: 'POST', headers: auth(token), body: JSON.stringify({ reason, details }) }),
+  recordEvent: (token: string, id: string, eventType: 'impression' | 'qualified_view' | 'click' | 'lock' | 'move' | 'landing' | 'share', metadata: Record<string, unknown> = {}) => request<{ status: string }>(`/opportunities/${id}/events`, { method: 'POST', headers: auth(token), body: JSON.stringify({ event_type: eventType, metadata }) }),
+  impression: (token: string, id: string) => request(`/line/${id}/impression`, { method: 'POST', headers: auth(token) }),
+  share: (token: string, id: string) => request(`/line/${id}/share`, { method: 'POST', headers: auth(token) }),
+  getOperations: (token: string) => request<OperationsStatus>('/admin/operations', { headers: auth(token) }),
+  getAnalytics: (token: string) => request<AnalyticsOverview>('/admin/analytics/overview', { headers: auth(token) }),
+  getNotifications: (token: string) => request<Notification[]>('/notifications', { headers: auth(token) }),
+  markNotificationRead: (token: string, id: string) => request<Notification>(`/notifications/${id}/read`, { method: 'POST', headers: auth(token) }),
+  getSources: (token: string) => request<Source[]>('/sources/mine', { headers: auth(token) }),
+  createSource: (token: string, body: { name: string; organisation_type: string; website?: string }) => request<{ id: string; status: string; verification_tier: string }>('/sources/onboarding', { method: 'POST', headers: auth(token), body: JSON.stringify(body) }),
+  getSource: (token: string, id: string) => request<Source & { verification_status: string }>(`/sources/${id}`, { headers: auth(token) }),
+  getSourceOpportunities: (token: string, id: string) => request<Opportunity[]>(`/sources/${id}/opportunities`, { headers: auth(token) }),
+  getSourceAnalytics: (token: string, id: string) => request<SourceAnalytics>(`/sources/${id}/analytics`, { headers: auth(token) }),
+  createSourceOpportunity: (token: string, id: string, body: { title: string; summary: string; category: string; location: string; application_url: string; source_url: string; deadline?: string; benefits: string[]; eligibility: Record<string, unknown> }) => request<Opportunity>(`/sources/${id}/opportunities`, { method: 'POST', headers: auth(token), body: JSON.stringify(body) }),
+  submitSourceOpportunity: (token: string, sourceId: string, opportunityId: string) => request<Opportunity>(`/sources/${sourceId}/opportunities/${opportunityId}/submit`, { method: 'POST', headers: auth(token) }),
+  getReviews: (token: string) => request<Opportunity[]>('/admin/reviews', { headers: auth(token) }),
+  getIngestionCandidates: (token: string) => request<IngestionCandidate[]>('/admin/ingestion/candidates', { headers: auth(token) }),
+  getSheetSyncConfig: (token: string) => request<SheetSyncConfig>('/admin/sheet-sync/config', { headers: auth(token) }),
+  getSheetSyncRuns: (token: string) => request<SheetSyncRun[]>('/admin/sheet-sync/runs', { headers: auth(token) }),
+  getSheetSyncRun: (token: string, id: string) => request<SheetSyncRunDetail>(`/admin/sheet-sync/runs/${id}`, { headers: auth(token) }),
+  syncOpportunitySheet: (token: string) => request<SheetSyncRunDetail>('/admin/sheet-sync/sync', { method: 'POST', headers: auth(token) }),
+  publishSheetSyncRow: (token: string, rowId: string) => request<Opportunity>(`/admin/sheet-sync/rows/${rowId}/publish`, { method: 'POST', headers: auth(token) }),
+  rejectSheetSyncRow: (token: string, rowId: string) => request<{ status: string }>(`/admin/sheet-sync/rows/${rowId}/reject`, { method: 'POST', headers: auth(token) }),
+  publishAllSheetSyncRows: (token: string, runId: string) => request<{ status: string; published: number; rejected: number; duplicates: number }>(`/admin/sheet-sync/runs/${runId}/publish-all`, { method: 'POST', headers: auth(token) }),
+  approveOpportunity: (token: string, id: string) => request<Opportunity>(`/admin/opportunities/${id}/approve`, { method: 'POST', headers: auth(token) }),
+  approveCandidate: (token: string, id: string) => request<Opportunity>(`/admin/ingestion/candidates/${id}/approve`, { method: 'POST', headers: auth(token) }),
+  rejectCandidate: (token: string, id: string) => request<{ status: string }>(`/admin/ingestion/candidates/${id}/reject`, { method: 'POST', headers: auth(token) }),
+  getBillingPlans: () => request<BillingPlan[]>('/billing/plans'),
+  getBillingSummary: (token: string) => request<BillingSummary>('/billing/summary', { headers: auth(token) }),
+  getBillingPayments: (token: string) => request<BillingPayment[]>('/billing/payments', { headers: auth(token) }),
+  startBillingCheckout: (token: string, plan_code = 'twual_plus') => request<BillingCheckout>('/billing/checkout', { method: 'POST', headers: auth(token), body: JSON.stringify({ plan_code }) }),
+  getBillingCheckout: (token: string, reference: string) => request<BillingCheckoutStatus>(`/billing/checkout/${encodeURIComponent(reference)}`, { headers: auth(token) }),
+  verifyBillingCheckout: (token: string, reference: string) => request<BillingCheckoutStatus>(`/billing/checkout/${encodeURIComponent(reference)}/verify`, { method: 'POST', headers: auth(token) }),
+  cancelBillingSubscription: (token: string) => request<{ status: string; cancel_at_period_end: boolean }>('/billing/subscription/cancel', { method: 'POST', headers: auth(token) }),
+  resumeBillingSubscription: (token: string) => request<{ status: string; cancel_at_period_end: boolean }>('/billing/subscription/resume', { method: 'POST', headers: auth(token) }),
+  getAdminBillingHealth: (token: string) => request<BillingAdminHealth>('/admin/billing/health', { headers: auth(token) }),
+  reconcileAdminBilling: (token: string, reference: string) => request<{ reference: string; provider_status: string; processed: boolean }>(`/admin/billing/reconcile/${encodeURIComponent(reference)}`, { method: 'POST', headers: auth(token) }),
+};
