@@ -1,0 +1,8 @@
+{
+  "//": "Workstream D: crawler-only link previews. Merge these into vercel.json \"rewrites\" BEFORE the SPA catch-all rule. People (non-crawler user agents) keep getting the SPA.",
+  "rewrites": [
+    { "source": "/s/:code", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|LinkedInBot|TelegramBot|Discordbot|Googlebot).*" }], "destination": "/api/s/:code" },
+    { "source": "/o/:code", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|LinkedInBot|TelegramBot|Discordbot|Googlebot).*" }], "destination": "/api/o/:code" },
+    { "source": "/r/:code", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot|LinkedInBot|TelegramBot|Discordbot|Googlebot).*" }], "destination": "/api/r/:code" }
+  ]
+}
