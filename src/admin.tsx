@@ -1,8 +1,9 @@
+import { session as authSession } from './lib/session'
 import { FormEvent, useEffect, useState } from 'react'
 import { AnalyticsOverview, IngestionCandidate, Opportunity, OperationsStatus, SheetSyncConfig, SheetSyncRun, SheetSyncRunDetail, SheetSyncRow, twualApi } from './lib/api'
 
 export default function AdminWorkspace() {
-  const [token, setToken] = useState(() => window.localStorage.getItem('twual_admin_token') || '')
+  const [token, setToken] = useState(() => authSession.access())
   const [adminEmail, setAdminEmail] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
   const [status, setStatus] = useState<OperationsStatus | null>(null)
@@ -25,7 +26,7 @@ export default function AdminWorkspace() {
     setBusy(true); setError('')
     try {
       const [nextStatus, nextAnalytics, nextReviews, nextCandidates, nextSheetConfig, nextSheetRuns] = await Promise.all([twualApi.getOperations(nextToken), twualApi.getAnalytics(nextToken), twualApi.getReviews(nextToken), twualApi.getIngestionCandidates(nextToken), twualApi.getSheetSyncConfig(nextToken), twualApi.getSheetSyncRuns(nextToken)])
-      setStatus(nextStatus); setAnalytics(nextAnalytics); setReviews(nextReviews); setCandidates(nextCandidates); setSheetConfig(nextSheetConfig); setSheetRuns(nextSheetRuns); window.localStorage.setItem('twual_admin_token', nextToken)
+      setStatus(nextStatus); setAnalytics(nextAnalytics); setReviews(nextReviews); setCandidates(nextCandidates); setSheetConfig(nextSheetConfig); setSheetRuns(nextSheetRuns); 
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not load operations') } finally { setBusy(false) }
   }
   useEffect(() => { if (token) void load(token) }, [])
@@ -36,7 +37,7 @@ export default function AdminWorkspace() {
     try {
       const result = await twualApi.login({ email: adminEmail.trim(), password: adminPassword })
       setToken(result.access_token)
-      window.localStorage.setItem('twual_access_token', result.access_token)
+      authSession.set(result)
       await load(result.access_token)
       setAdminPassword('')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not sign in as admin') } finally { setBusy(false) }

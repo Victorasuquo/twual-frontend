@@ -1,5 +1,11 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { AnalyticsOverview, OperationsStatus, twualApi } from './lib/api'
+import type { JSX } from 'react'
+import { matchPath, usePathname } from './lib/router'
+import { AuthCallback } from './auth'
+import { ReelsPage } from './reels'
+import { SharedOpportunityPage, SharedReelPage, ShareLinkResolver } from './share'
+import { OrgProfilePage } from './orgs'
+import { LegalPage, OrganisationsPage, PricingPage, StoriesPage } from './landing/pages'
 import RunnerExperience from './runner'
 import SourceWorkspace from './source'
 import AdminWorkspace from './admin'
@@ -83,60 +89,7 @@ function PartnerPageView({ onboarding = false }: { onboarding?: boolean }) {
   return <main className="partner-page"><nav className="nav wrap"><a className="wordmark" href="/" aria-label="Twual home"><Mark /> twual</a><div className="nav-links"><a href="#why-partner">Why Twual</a><a href="#trustcore">Trustcore</a><a href="#process">Process</a><a href="/partners/dashboard">Dashboard</a></div><a className="button button-dark button-small" href="/partners/onboard">Post an opportunity ↗</a></nav><section className="partner-hero wrap"><div><p className="kicker">FOR SOURCES AND ORGANISATIONS</p><h1>Open the right door.<br /><em>Reach the right person.</em></h1><p>Twual helps legitimate organisations place scholarships, fellowships, jobs, grants, competitions, and learning opportunities in front of people who can genuinely pursue them.</p><div className="partner-actions"><a className="button button-dark" href="/partners/onboard">Post an opportunity ↗</a><a className="text-link" href="#process">See how it works ↓</a></div></div><div className="partner-art"><div className="partner-art-note">SOURCE<br /><strong>TRUSTCORE REVIEW</strong></div><div className="partner-art-card"><span>THE LINE</span><strong>One clear<br />opportunity<br /><em>at a time.</em></strong><small>For people ready to move.</small></div></div></section><section id="why-partner" className="partner-proof wrap"><div><p className="kicker">THE SOURCE PROMISE</p><h2>Visibility is useful.<br /><em>Relevance is better.</em></h2></div><div className="proof-copy"><p>Twual is not a billboard. We do the work of helping a Source meet the person its opportunity was made for.</p><div className="proof-list"><span>01</span><p>Clear eligibility, not vague reach</p><span>02</span><p>Official links, not lead capture</p><span>03</span><p>Qualified Runners, not empty impressions</p></div></div></section><section id="trustcore" className="partner-trust"><div className="wrap"><p className="kicker">TRUSTCORE</p><h2>Every opportunity<br /><em>earns its place.</em></h2><div className="trustcore-grid">{['Source identity','Application route','Deadline and eligibility'].map((item, i) => <div className="trustcore-item" key={item}><span>0{i + 1}</span><h3>{item}</h3><p>{['We confirm who is behind the opportunity before it is listed.','We check that Runners are sent to the intended official destination.','We keep the details clear so people can decide with confidence.'][i]}</p></div>)}</div></div></section><section id="process" className="partner-process wrap"><div><p className="kicker">FROM SUBMISSION TO LINE</p><h2>A calmer way<br /><em>to be found.</em></h2><a className="button button-accent" href="/partners/onboard">Start a submission ↗</a></div><div className="partner-steps">{partnerSteps.map(([number, title, copy]) => <article key={number}><span>{number}</span><div><h3>{title}</h3><p>{copy}</p></div></article>)}</div></section><section className="partner-final"><div className="wrap"><p className="kicker">READY WHEN YOU ARE</p><h2>Give a good opportunity<br /><em>a better route.</em></h2><a className="button button-dark" href="/partners/onboard">Post as a Source ↗</a></div></section><footer className="footer"><div className="wrap footer-top"><a className="wordmark" href="/"><Mark /> twual</a><p>For Sources who open doors.</p></div><div className="wrap footer-bottom"><span>© 2026 Twual</span><span><a href="/privacy">Privacy</a> · <a href="/trust">Trust</a> · <a href="/contact">Contact</a></span></div></footer></main>
 }
 
-function PartnerDashboard() {
-  const [filter, setFilter] = useState('All posts')
-  const filters = ['All posts', 'Drafts', 'In review', 'Published']
-  return <main className="source-dashboard"><aside className="dashboard-sidebar"><a className="wordmark" href="/" aria-label="Twual home"><Mark /> twual</a><div className="source-identity"><span className="source-avatar">U</span><div><strong>Your organisation</strong><small>Source workspace</small></div></div><nav className="dashboard-nav" aria-label="Source workspace"><a className="active" href="/partners/dashboard">Overview</a><a href="#posts">Your posts</a><a href="/partners/onboard">New opportunity <span>+</span></a><a href="#trust-status">Trustcore status</a></nav><a className="dashboard-back" href="/partners">← Partners</a></aside><section className="dashboard-main"><header className="dashboard-topbar"><div><p className="kicker">SOURCE WORKSPACE · PREVIEW</p><h1>Good morning.<br /><em>Let’s open a door.</em></h1></div><a className="button button-dark" href="/partners/onboard">Post an opportunity ↗</a></header><div className="dashboard-notice"><span>PREVIEW MODE</span><p>This workspace is ready for your organisation, but it is not connected to a live account or analytics service yet.</p></div><section className="dashboard-metrics" aria-label="Source overview"><div><span>LIVE POSTS</span><strong>0</strong><small>Ready to publish</small></div><div><span>IN REVIEW</span><strong>0</strong><small>Trustcore queue</small></div><div><span>RUNNER MOVES</span><strong>—</strong><small>Available after launch</small></div><div><span>TRUSTCORE</span><strong>Listed</strong><small>Complete onboarding to verify</small></div></section><section id="posts" className="dashboard-posts"><div className="dashboard-section-head"><div><p className="kicker">YOUR OPPORTUNITIES</p><h2>Posts with a<br /><em>clear next step.</em></h2></div><div className="filter-tabs" role="tablist" aria-label="Filter opportunities">{filters.map(item => <button key={item} className={filter === item ? 'selected' : ''} onClick={() => setFilter(item)} role="tab" aria-selected={filter === item}>{item}</button>)}</div></div><div className="dashboard-empty"><div className="empty-index">01</div><div><h3>{filter === 'All posts' ? 'No opportunities yet.' : `No ${filter.toLowerCase()} yet.`}</h3><p>Your first opportunity will appear here after you save it as a draft or send it to Trustcore review.</p><a className="button button-accent" href="/partners/onboard">Create your first post ↗</a></div></div></section><section id="trust-status" className="dashboard-trust"><div><p className="kicker">TRUSTCORE STATUS</p><h2>Earn trust<br /><em>before reach.</em></h2><p>Complete these steps so Runners know the Source behind an opportunity is real.</p></div><div className="dashboard-checklist"><div><span>01</span><strong>Work email</strong><small>Pending setup</small></div><div><span>02</span><strong>Organisation registration</strong><small>Pending setup</small></div><div><span>03</span><strong>Personal association</strong><small>Pending setup</small></div><div><span>04</span><strong>Human review</strong><small>Starts after submission</small></div></div></section><section className="dashboard-insight"><p className="kicker">WHEN YOU GO LIVE</p><h2>See who notices.<br /><em>Learn what moves.</em></h2><p>Published Sources will eventually see views, clicks, interests, and Moves. Twual will show the shape of the people reached, not expose private Runner data.</p><span>Analytics unlock after a verified post.</span></section><footer className="dashboard-footer"><span>© 2026 Twual</span><span><a href="/privacy">Privacy</a> · <a href="/trust">Trust</a> · <a href="/contact">Contact</a></span></footer></section></main>
-}
-
-function OperationsDashboard() {
-  const [token, setToken] = useState(() => window.localStorage.getItem('twual_admin_token') ?? '')
-  const [status, setStatus] = useState<OperationsStatus | null>(null)
-  const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const load = async (event?: FormEvent) => {
-    event?.preventDefault()
-    setLoading(true); setError('')
-    try { window.localStorage.setItem('twual_admin_token', token); const [nextStatus, nextAnalytics] = await Promise.all([twualApi.getOperations(token), twualApi.getAnalytics(token)]); setStatus(nextStatus); setAnalytics(nextAnalytics) }
-    catch (reason) { setStatus(null); setAnalytics(null); setError(reason instanceof Error ? reason.message : 'Could not load operations') }
-    finally { setLoading(false) }
-  }
-  return <main className="source-dashboard operations-dashboard"><aside className="dashboard-sidebar"><a className="wordmark" href="/" aria-label="Twual home"><Mark /> twual</a><div className="source-identity"><span className="source-avatar">O</span><div><strong>Operations</strong><small>Admin workspace</small></div></div><nav className="dashboard-nav" aria-label="Operations workspace"><a className="active" href="/admin/operations">System status</a><a href="/partners/dashboard">Source workspace</a></nav><a className="dashboard-back" href="/">← Twual home</a></aside><section className="dashboard-main"><header className="dashboard-topbar"><div><p className="kicker">ADMIN OPERATIONS</p><h1>Know what is ready.<br /><em>Before launch.</em></h1></div></header><form className="dashboard-notice operations-auth" onSubmit={load}><label>Admin access token<input value={token} onChange={event => setToken(event.target.value)} placeholder="Paste a short-lived admin token" type="password" required /></label><button className="button button-dark" type="submit" disabled={loading}>{loading ? 'Checking…' : 'Load system status ↗'}</button></form>{error && <p className="form-error operations-error">{error}</p>}{status ? <><section className="dashboard-metrics" aria-label="Service status">{Object.entries(status.services).map(([name, value]) => <div key={name}><span>{name.toUpperCase()}</span><strong className={value === 'ok' ? 'status-good' : 'status-bad'}>{value}</strong><small>Readiness signal</small></div>)}</section><section className="operations-grid"><article><p className="kicker">BACKUP MANIFEST</p><h2 className={status.backup.status === 'ok' ? 'status-good' : 'status-bad'}>{status.backup.status}</h2><p>{status.backup.age_hours === undefined ? 'No fresh manifest found.' : `${status.backup.age_hours} hours since the last recorded backup.`}</p><small>{status.backup.manifest_key}</small></article><article><p className="kicker">SAFETY CONTROLS</p><ul>{Object.entries(status.configuration).filter(([key]) => key !== 'retention').map(([key, value]) => <li key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{value ? 'Enabled' : 'Not configured'}</strong></li>)}</ul></article><article><p className="kicker">RETENTION</p><ul>{Object.entries(status.configuration.retention).map(([key, value]) => <li key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{value} days</strong></li>)}</ul></article></section>{analytics && <section className="operations-analytics"><p className="kicker">PRODUCT ANALYTICS</p><div className="dashboard-metrics">{Object.entries(analytics.counts).map(([name, value]) => <div key={name}><span>{name.replaceAll('_', ' ').toUpperCase()}</span><strong>{value}</strong><small>Recorded in Postgres</small></div>)}</div></section>}</> : <section className="dashboard-empty"><div className="empty-index">01</div><div><h3>Authenticate to inspect operations.</h3><p>This page reads live service status from the protected backend operations endpoint. It does not use fabricated launch counters.</p></div></section>}<footer className="dashboard-footer"><span>© 2026 Twual</span><span><a href="/privacy">Privacy</a> · <a href="/trust">Trust</a> · <a href="/contact">Contact</a></span></footer></section></main>
-}
-
-function RunnerConsole() {
-  const [token, setToken] = useState(() => window.localStorage.getItem('twual_access_token') ?? '')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [line, setLine] = useState<Awaited<ReturnType<typeof twualApi.getLine>>>([])
-  const [notifications, setNotifications] = useState<Awaited<ReturnType<typeof twualApi.getNotifications>>>([])
-  const [trail, setTrail] = useState<Awaited<ReturnType<typeof twualApi.getTrail>>>([])
-  const [search, setSearch] = useState('')
-  const [tab, setTab] = useState<'line' | 'notifications' | 'trail'>('line')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const load = async (nextToken = token) => {
-    if (!nextToken) return
-    setLoading(true); setError('')
-    try { const [nextLine, nextNotifications, nextTrail] = await Promise.all([twualApi.getLine(nextToken, { search: search || undefined }), twualApi.getNotifications(nextToken), twualApi.getTrail(nextToken)]); setLine(nextLine); setNotifications(nextNotifications); setTrail(nextTrail) }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not load your Twual workspace') }
-    finally { setLoading(false) }
-  }
-  const login = async (event: FormEvent) => { event.preventDefault(); setLoading(true); setError(''); try { const session = await twualApi.login({ email, password }); window.localStorage.setItem('twual_access_token', session.access_token); setToken(session.access_token); await load(session.access_token) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Login failed'); setLoading(false) } }
-  useEffect(() => { if (token) void load(token) }, [])
-  if (!token) return <main className="runner-auth"><a className="wordmark" href="/"><Mark /> twual</a><section><p className="kicker">THE RUNNER APP</p><h1>Your Line,<br /><em>ready when you are.</em></h1><p>Sign in to see matched opportunities, Locks, deadline reminders, and your Move trail.</p><form onSubmit={login}><label>Email<input required type="email" value={email} onChange={event => setEmail(event.target.value)} /></label><label>Password<input required type="password" value={password} onChange={event => setPassword(event.target.value)} /></label><button className="button button-accent" disabled={loading}>{loading ? 'Opening your Line…' : 'Open my Line ↗'}</button></form>{error && <p className="form-error">{error}</p>}<a className="text-link" href="/">Back to Twual ↗</a></section></main>
-  return <main className="runner-app"><aside className="runner-sidebar"><a className="wordmark" href="/"><Mark /> twual</a><p className="kicker">RUNNER SPACE</p><nav><button className={tab === 'line' ? 'active' : ''} onClick={() => setTab('line')}>The Line</button><button className={tab === 'notifications' ? 'active' : ''} onClick={() => setTab('notifications')}>Notifications <span>{notifications.filter(item => !item.read_at).length}</span></button><button className={tab === 'trail' ? 'active' : ''} onClick={() => setTab('trail')}>Move trail</button></nav><button className="runner-logout" onClick={() => { window.localStorage.removeItem('twual_access_token'); setToken('') }}>Sign out</button></aside><section className="runner-content"><header className="runner-header"><div><p className="kicker">YOUR PERSONALISED FEED</p><h1>{tab === 'line' ? <>Your Line.<br /><em>Make a move.</em></> : tab === 'notifications' ? <>Keep the good<br /><em>things close.</em></> : <>Every move<br /><em>counts.</em></>}</h1></div>{tab === 'line' && <form className="runner-search" onSubmit={event => { event.preventDefault(); void load() }}><input aria-label="Search your Line" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search opportunities" /><button className="button button-dark">Search ↗</button></form>}</header>{error && <p className="form-error">{error}</p>}{loading && <p className="runner-status">Refreshing your Line…</p>}{tab === 'line' && <div className="runner-feed">{line.length ? line.map(item => <article className="runner-card" key={item.id}><div><span className="op-category">{item.category}</span><span className="fit">{item.fit_score ?? 0} FIT</span></div><h2>{item.title}</h2><p>{item.summary}</p><small>{item.location} · {item.deadline ? new Date(item.deadline).toLocaleDateString() : 'Open deadline'}</small><div className="runner-card-actions"><a className="button button-dark" href={item.application_url} target="_blank" rel="noreferrer">Open application ↗</a><button className="button button-outline" onClick={async () => { await twualApi.lock(token, item.id); await load() }}>Lock</button></div></article>) : <div className="runner-empty"><h2>Your Line is waiting for your profile.</h2><p>Complete your interests, location, and skills so Twual can rank opportunities by fit instead of noise.</p><a className="button button-accent" href="/">Back to landing ↗</a></div>}</div>}{tab === 'notifications' && <div className="runner-list">{notifications.length ? notifications.map(item => <article className={item.read_at ? 'runner-list-item read' : 'runner-list-item'} key={item.id}><div><span className="kicker">{item.notification_type.replaceAll('_', ' ')}</span><h2>{item.title}</h2><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString()}</small></div>{!item.read_at && <button className="button button-outline" onClick={async () => { await twualApi.markNotificationRead(token, item.id); await load() }}>Mark read</button>}</article>) : <div className="runner-empty"><h2>No notifications yet.</h2><p>Deadline reminders and important updates will appear here.</p></div>}</div>}{tab === 'trail' && <div className="runner-list">{trail.length ? trail.map(item => <article className="runner-list-item" key={item.id}><div><span className="kicker">{item.status}</span><h2>{item.opportunity_id}</h2><p>{item.notes || 'No note added yet.'}</p></div></article>) : <div className="runner-empty"><h2>Your Move trail starts with a Lock.</h2><p>When an opportunity feels right, save it and track the next move.</p></div>}</div>}</section></main>
-}
-
-function App() {
-  const page = window.location.pathname.replace(/^\//, '') as InfoPage
-  if (page === 'privacy' || page === 'trust' || page === 'contact') return <InfoPageView page={page} />
-  if (page === 'partners') return <PartnerPageView />
-  if (page === 'partners/onboard') return <PartnerPageView onboarding />
-  if (page === 'partners/dashboard') return <SourceWorkspace />
-  if (page === 'admin/operations') return <AdminWorkspace />
-  if (page === 'app' || page === 'app/onboarding' || page === 'app/billing' || page === 'app/billing/result') return <RunnerExperience />
+export function Landing() {
   const [selected, setSelected] = useState<Opportunity | null>(null)
   const [waitlistOpen, setWaitlistOpen] = useState(() => new URLSearchParams(window.location.search).get('waitlist') === '1')
   const [joined, setJoined] = useState(false)
@@ -223,5 +176,35 @@ function App() {
   </main>
 }
 
+
+const pages: [string, (params: Record<string, string>) => JSX.Element][] = [
+  ['/', () => <Landing />],
+  ['/privacy', () => <LegalPage page="privacy" />],
+  ['/terms', () => <LegalPage page="terms" />],
+  ['/refunds', () => <LegalPage page="refunds" />],
+  ['/trust', () => <InfoPageView page="trust" />],
+  ['/contact', () => <InfoPageView page="contact" />],
+  ['/pricing', () => <PricingPage />],
+  ['/stories', () => <StoriesPage />],
+  ['/organisations', () => <OrganisationsPage />],
+  ['/partners', () => <PartnerPageView />],
+  ['/partners/onboard', () => <SourceWorkspace mode="onboard" />],
+  ['/partners/accept', () => <SourceWorkspace mode="accept" />],
+  ['/partners/dashboard', () => <SourceWorkspace />],
+  ['/admin/operations', () => <AdminWorkspace />],
+  ['/auth/callback', () => <AuthCallback />],
+  ['/reels', () => <ReelsPage />],
+  ['/o/:code', ({ code }) => <SharedOpportunityPage code={code} />],
+  ['/r/:code', ({ code }) => <SharedReelPage code={code} />],
+  ['/s/:code', ({ code }) => <ShareLinkResolver code={code} />],
+  ['/orgs/:slug', ({ slug }) => <OrgProfilePage slug={slug} />],
+]
+
+function App() {
+  const pathname = usePathname()
+  if (pathname === '/app' || pathname.startsWith('/app/')) return <RunnerExperience />
+  for (const [pattern, render] of pages) { const params = matchPath(pattern, pathname); if (params) return render(params) }
+  return <Landing />
+}
 
 export default App

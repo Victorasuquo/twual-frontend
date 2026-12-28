@@ -1,3 +1,5 @@
+import { session } from './session'
+
 export type RunnerProfile = {
   id: string;
   nationality: string | null;
@@ -43,21 +45,51 @@ export type BillingCheckout = { reference: string; authorization_url: string; ch
 export type BillingCheckoutStatus = { reference: string; status: string; plan_code: string; authorization_url?: string | null; payment_status?: string | null; subscription_status?: string | null; entitlement_active: boolean; message?: string | null };
 export type BillingAdminHealth = { configured: boolean; environment: string; plan_code_configured: boolean; webhook_url_configured: boolean; last_received_webhook?: string | null; last_processed_webhook?: string | null; failed_webhook_count: number; duplicate_event_count: number; pending_payment_count: number; failed_payment_count: number; subscription_states: Record<string, number> };
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api/v1';
+const configuredApiUrl = import.meta.env.VITE_API_URL as string | undefined
+if (import.meta.env.PROD && !configuredApiUrl) throw new Error('VITE_API_URL must be set for production builds')
+export const API_URL = (configuredApiUrl ?? 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '')
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
-  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
-  if (!response.ok) {
-    const detail = await response.text();
-    let message = detail || `Twual API request failed: ${response.status}`;
-    try { const parsed = JSON.parse(detail) as { detail?: string }; if (parsed.detail) message = parsed.detail; } catch { /* plain response */ }
-    throw new Error(message);
-  }
-  return response.status === 204 ? (undefined as T) : response.json();
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) { super(message); this.status = status }
 }
-const auth = (token: string): HeadersInit => ({ Authorization: `Bearer ${token}` });
+
+let refreshing: Promise<boolean> | null = null
+async function refreshSession(): Promise<boolean> {
+  const refresh_token = session.refresh()
+  if (!refresh_token) return false
+  refreshing ??= (async () => {
+    try {
+      const response = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token }) })
+      if (!response.ok) { session.clear(); return false }
+      session.set(await response.json()); return true
+    } catch { return false } finally { setTimeout(() => { refreshing = null }, 0) }
+  })()
+  return refreshing
+}
+
+/**
+ * Every API call goes through here. Authenticated calls always use the current session's
+ * access token (the token argument callers pass is a fallback), and a 401 triggers one
+ * refresh-and-retry before the session is cleared.
+ */
+export async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (init.body !== undefined && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+  const authenticated = headers.has('Authorization')
+  if (authenticated && session.access()) headers.set('Authorization', `Bearer ${session.access()}`)
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers })
+  if (response.status === 401 && authenticated && !retried && await refreshSession()) return request<T>(path, init, true)
+  if (!response.ok) {
+    const detail = await response.text()
+    let message = detail || `Twual API request failed: ${response.status}`
+    try { const parsed = JSON.parse(detail) as { detail?: unknown }; if (typeof parsed.detail === 'string') message = parsed.detail; else if (Array.isArray(parsed.detail)) message = parsed.detail.map((item: { msg?: string }) => item.msg ?? '').filter(Boolean).join('; ') || message } catch { /* plain response */ }
+    if (response.status === 401 && authenticated) session.clear()
+    throw new ApiError(message, response.status)
+  }
+  return response.status === 204 ? (undefined as T) : response.json()
+}
+export const auth = (token = ''): HeadersInit => ({ Authorization: `Bearer ${token || session.access()}` });
 
 export const twualApi = {
   register: (body: { email: string; full_name: string; password: string }) => request<{ access_token: string; refresh_token: string }>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
