@@ -155,7 +155,7 @@ export const twualApi = {
   getBillingPlans: () => request<BillingPlan[]>('/billing/plans'),
   getBillingSummary: (token: string) => request<BillingSummary>('/billing/summary', { headers: auth(token) }),
   getBillingPayments: (token: string) => request<BillingPayment[]>('/billing/payments', { headers: auth(token) }),
-  startBillingCheckout: (token: string, plan_code = 'twual_plus') => request<BillingCheckout>('/billing/checkout', { method: 'POST', headers: auth(token), body: JSON.stringify({ plan_code }) }),
+  startBillingCheckout: (token: string, plan_code = 'twual_pro') => request<BillingCheckout>('/billing/checkout', { method: 'POST', headers: auth(token), body: JSON.stringify({ plan_code }) }),
   getBillingCheckout: (token: string, reference: string) => request<BillingCheckoutStatus>(`/billing/checkout/${encodeURIComponent(reference)}`, { headers: auth(token) }),
   verifyBillingCheckout: (token: string, reference: string) => request<BillingCheckoutStatus>(`/billing/checkout/${encodeURIComponent(reference)}/verify`, { method: 'POST', headers: auth(token) }),
   cancelBillingSubscription: (token: string) => request<{ status: string; cancel_at_period_end: boolean }>('/billing/subscription/cancel', { method: 'POST', headers: auth(token) }),
