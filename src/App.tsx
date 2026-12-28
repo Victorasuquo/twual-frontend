@@ -1,7 +1,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import type { JSX } from 'react'
 import { matchPath, usePathname } from './lib/router'
-import { AuthCallback } from './auth'
+import { AuthCallback, ResetPasswordPage, VerifyEmailPage } from './auth'
+import { NotificationSettingsPage } from './notifications'
 import { ReelsPage } from './reels'
 import { SharedOpportunityPage, SharedReelPage, ShareLinkResolver } from './share'
 import { OrgProfilePage } from './orgs'
@@ -193,6 +194,9 @@ const pages: [string, (params: Record<string, string>) => JSX.Element][] = [
   ['/partners/dashboard', () => <SourceWorkspace />],
   ['/admin/operations', () => <AdminWorkspace />],
   ['/auth/callback', () => <AuthCallback />],
+  ['/auth/verify', () => <VerifyEmailPage />],
+  ['/auth/reset', () => <ResetPasswordPage />],
+  ['/settings/notifications', () => <NotificationSettingsPage />],
   ['/reels', () => <ReelsPage />],
   ['/o/:code', ({ code }) => <SharedOpportunityPage code={code} />],
   ['/r/:code', ({ code }) => <SharedReelPage code={code} />],
