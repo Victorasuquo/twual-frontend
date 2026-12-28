@@ -1,0 +1,55 @@
+/* Workstream B: notification bell, drawer and email preferences. Uses tokens from styles.css. */
+.nb-bell { position:relative; display:inline-grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid var(--line); border-radius:50%; color:var(--ink); background:transparent; transition:background .2s ease; }
+.nb-bell:hover { background:rgba(23,34,28,.06); }
+.nb-bell:focus-visible,.nb-close:focus-visible,.nb-item:focus-visible,.nb-actions .text-link:focus-visible,.np-switch:focus-visible { outline:3px solid var(--yellow); outline-offset:3px; }
+.nb-badge { position:absolute; top:-3px; right:-3px; min-width:20px; height:20px; padding:0 5px; display:grid; place-items:center; border:2px solid var(--paper); border-radius:999px; color:var(--ink); background:var(--yellow); font:700 10px/1 'DM Mono',monospace; }
+.nb-overlay { position:fixed; inset:0; z-index:50; display:flex; justify-content:flex-end; background:rgba(23,34,28,.55); animation:nb-fade .2s ease; }
+.nb-drawer { width:100%; height:100%; display:flex; flex-direction:column; background:var(--paper); box-shadow:-18px 0 60px rgba(0,0,0,.2); animation:nb-slide .25s ease; }
+.nb-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:22px 20px 12px; border-bottom:1px solid var(--line); }
+.nb-head .kicker { margin-bottom:10px; }
+.nb-head h2 { font-size:34px; }
+.nb-close { width:44px; height:44px; margin:-6px -8px 0 0; border:0; border-radius:50%; color:var(--ink); background:transparent; font-size:30px; font-weight:200; line-height:1; }
+.nb-actions { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); }
+.nb-actions .text-link { min-height:44px; display:inline-flex; align-items:center; }
+.nb-actions .text-link:disabled { color:var(--muted); cursor:default; }
+.nb-error { margin:12px 20px 0; }
+.nb-list { flex:1; overflow-y:auto; overscroll-behavior:contain; padding:4px 0 24px; }
+.nb-item { position:relative; width:100%; display:grid; gap:5px; padding:16px 20px 16px 34px; border:0; border-bottom:1px solid var(--line); color:var(--ink); background:transparent; text-align:left; }
+.nb-item:hover { background:rgba(24,77,56,.05); }
+.nb-unread { background:#fffaf0; }
+.nb-dot { position:absolute; left:15px; top:22px; width:8px; height:8px; border-radius:50%; background:var(--green); }
+.nb-type { color:var(--green); font:10px 'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
+.nb-item strong { font-size:15px; font-weight:650; letter-spacing:-.02em; }
+.nb-body { color:var(--muted); font-size:13px; line-height:1.5; }
+.nb-item time { color:#8f9c91; font:10px 'DM Mono',monospace; }
+.nb-status { padding:20px; color:var(--muted); font-size:13px; }
+.nb-empty { padding:48px 24px; text-align:center; }
+.nb-empty h3 { margin-bottom:8px; font-size:20px; letter-spacing:-.04em; }
+.nb-empty p { max-width:300px; margin:0 auto; color:var(--muted); font-size:13px; line-height:1.6; }
+.nb-more { display:block; margin:18px auto 0; }
+@keyframes nb-fade { from { opacity:0; } }
+@keyframes nb-slide { from { transform:translateX(24px); opacity:0; } }
+@media (min-width:640px) { .nb-drawer { width:420px; } .nb-head { padding:28px 26px 14px; } .nb-actions { padding:12px 26px; } .nb-item { padding-right:26px; } }
+
+.np-page { min-height:100dvh; padding-bottom:80px; }
+.np-shell { max-width:720px; padding-top:48px; }
+.np-shell h1 { font-size:clamp(40px,11vw,64px); }
+.np-card { margin-top:32px; padding:8px 20px 16px; border:1px solid var(--line); border-radius:16px; background:#fffaf0; }
+.np-signin { padding:28px 22px; }
+.np-signin h2 { margin-bottom:12px; font-size:26px; }
+.np-signin p { color:var(--muted); font-size:14px; line-height:1.6; }
+.np-signin .button { display:inline-block; margin-top:10px; }
+.np-list { margin:0; padding:0; list-style:none; }
+.np-row { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:20px 0; border-bottom:1px solid var(--line); }
+.np-row:last-child { border-bottom:0; }
+.np-row label,.np-label { display:block; color:var(--ink); font:650 16px/1.3 "Avenir Next","Helvetica Neue",Arial,sans-serif; letter-spacing:-.02em; cursor:pointer; }
+.np-label { cursor:default; }
+.np-row p { margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.55; }
+.np-switch { appearance:none; -webkit-appearance:none; flex:0 0 auto; position:relative; width:52px; height:30px; padding:0; margin:0; border:0; border-radius:999px; background:#cfcabd; cursor:pointer; transition:background .2s ease; }
+.np-switch:before { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s ease; }
+.np-switch:checked { background:var(--green); }
+.np-switch:checked:before { transform:translateX(22px); }
+.np-switch:disabled { opacity:.6; cursor:wait; }
+.np-always { flex:0 0 auto; color:var(--green); font:10px 'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
+.np-live { min-height:18px; margin:8px 0 0; color:var(--green); font:11px 'DM Mono',monospace; }
+.np-status { margin-top:32px; color:var(--muted); }
