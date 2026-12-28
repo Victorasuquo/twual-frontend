@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /admin
+Disallow: /partners/dashboard
+Disallow: /partners/accept
+Disallow: /auth/
+Disallow: /settings/
+
+Sitemap: https://twual.com/sitemap.xml
