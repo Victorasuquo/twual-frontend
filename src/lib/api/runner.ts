@@ -12,6 +12,19 @@ export type TokenPair = { access_token: string; refresh_token: string; verificat
 export type MoveStep = { id: string; status: string; notes: string | null; created_at: string }
 export type CvSuggestions = { skills: string[]; interests: string[]; career_stage: string | null; education_level: string | null; fields: string[]; languages: string[]; years_experience: number | null }
 export type ParsedResume = Resume & { suggestions: CvSuggestions }
+// Tracker (GET /tracker, PATCH /trail/{id}); mirrors app/schemas.py Tracker* and TrailUpdate.
+export type ChecklistItem = { id: string; label: string; done: boolean }
+export type ChecklistItemIn = { id?: string | null; label: string; done: boolean }
+export type TrackerUrgency = 'closed' | 'today' | 'this_week' | 'soon' | 'later' | 'none'
+export type TrackerStage = 'locked' | 'planned' | 'started' | 'submitted' | 'landed' | 'withdrawn'
+export type TrackerOrganisation = { id: string; name: string; slug: string | null; logo_url: string | null; verified: boolean }
+export type TrackerOpportunity = { id: string; title: string; category: string; location: string; deadline: string | null; application_url: string; share_code: string | null; status: string; organisation: TrackerOrganisation | null; source_name: string | null }
+export type TrackerMove = { id: string; status: Exclude<TrackerStage, 'locked'>; notes: string | null; updated_at: string | null; remind_at: string | null; reminder_sent_at: string | null; checklist: ChecklistItem[] }
+export type TrackerItem = { opportunity: TrackerOpportunity; locked: boolean; locked_at: string | null; move: TrackerMove | null; days_left: number | null; urgency: TrackerUrgency }
+export type TrackerSummary = { locked: number; planned: number; started: number; submitted: number; landed: number; withdrawn: number; active: number; closing_this_week: number; next_deadline: { opportunity_id: string; title: string; deadline: string } | null }
+export type TrackerResponse = { items: TrackerItem[]; summary: TrackerSummary }
+/** Only the fields sent change. `remind_at: null` clears the reminder; checklist items without an id are new. */
+export type TrailPatch = { status?: TrackerMove['status']; notes?: string | null; remind_at?: string | null; checklist?: ChecklistItemIn[] }
 export type ProfilePatch = Partial<Pick<RunnerProfile, 'nationality' | 'location' | 'career_stage' | 'education_level' | 'interests' | 'skills' | 'constraints'>>
 
 let taxonomyCache: Promise<Taxonomy> | null = null
@@ -19,6 +32,8 @@ let taxonomyCache: Promise<Taxonomy> | null = null
 export const runnerApi = {
   taxonomy: () => { taxonomyCache ??= request<Taxonomy>('/taxonomy').catch(error => { taxonomyCache = null; throw error }); return taxonomyCache },
   quota: () => request<Quota>('/line/quota', { headers: auth() }),
+  tracker: () => request<TrackerResponse>('/tracker', { headers: auth() }),
+  updateTrail: (opportunityId: string, body: TrailPatch) => request<TrackerItem>(`/trail/${opportunityId}`, { method: 'PATCH', headers: auth(), body: JSON.stringify(body) }),
   trailHistory: (opportunityId: string) => request<MoveStep[]>(`/trail/${opportunityId}/history`, { headers: auth() }),
   parseResume: (resumeId: string) => request<ParsedResume>(`/me/resume/${resumeId}/parse`, { method: 'POST', headers: auth() }),
   applyResume: (resumeId: string, body: { skills?: string[]; interests?: string[]; career_stage?: string; education_level?: string }) => request<{ profile: RunnerProfile }>(`/me/resume/${resumeId}/apply`, { method: 'POST', headers: auth(), body: JSON.stringify(body) }),
