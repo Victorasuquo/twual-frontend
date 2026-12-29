@@ -75,7 +75,7 @@ export function SharedOpportunityPage({ code }: { code: string }) {
     if (!item) return
     if (!session.access()) return navigate(`/app?mode=signup&next=${encodeURIComponent(`/o/${code}`)}`)
     setBusy(true); setSaved('')
-    try { await twualApi.lock('', item.id); setSaved('Saved to your Locker ✓') } catch (reason) { setSaved(reason instanceof ApiError && reason.status === 402 ? 'You have reached today\'s free limit. Twual Pro (₦999/month) saves without limits.' : errorMessage(reason, 'Could not save this opportunity')) } finally { setBusy(false) }
+    try { await twualApi.lock('', item.id); setSaved('Saved to your Locker ✓') } catch (reason) { setSaved(reason instanceof ApiError && reason.status === 402 ? 'You have reached today\'s free limit. Twual Pro (from ₦999 or $0.99 a month) saves without limits.' : errorMessage(reason, 'Could not save this opportunity')) } finally { setBusy(false) }
   }
   if (state === 'loading') return <main className="public-page"><PublicTop /><section className="public-state" aria-busy="true"><p className="runner-status">Loading opportunity…</p></section></main>
   if (state === 'missing') return <PublicState title="This opportunity has moved on." body="It may have closed or been taken down. There are more verified opportunities waiting on Twual." action={<a className="button button-accent" href="/app?mode=signup">See open opportunities ↗</a>} />

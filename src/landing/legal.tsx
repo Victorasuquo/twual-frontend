@@ -149,11 +149,11 @@ const terms: LegalDoc = {
     </ul> },
     { id: 'plans', heading: 'Twual Free and Twual Pro', body: <>
       <p><strong>Twual Free</strong> lets you see up to <strong>5 distinct opportunities each day</strong> across every category, including scholarships, counted per calendar day in Nigerian time (WAT). The count resets at midnight WAT. Reels do not count towards the limit. Anyone can open a single opportunity shared by link.</p>
-      <p><strong>Twual Pro</strong> costs <strong>₦999 per month</strong> (or the price shown at checkout) and gives you unlimited opportunities each day, early alerts, application reminders and priority support. We may change features or prices; price changes apply from your next billing period and we will tell you at least 14 days before.</p>
+      <p><strong>Twual Pro</strong> costs <strong>₦999 per month</strong> or <strong>₦11,389 per year</strong> (where offered, <strong>$0.99 per month</strong> or <strong>$11.29 per year</strong>), or the price shown at checkout, and gives you unlimited opportunities each day, early alerts, application reminders and priority support. We may change features or prices; price changes apply from your next billing period and we will tell you at least 14 days before.</p>
     </> },
     { id: 'payments', heading: 'Payments and auto-renewal', body: <ul>
-      <li>Payments are processed by Paystack in Nigerian naira. By subscribing you also accept Paystack's terms.</li>
-      <li>Twual Pro <strong>renews automatically every month</strong> and your payment method is charged at the start of each period until you cancel.</li>
+      <li>Payments are processed by Paystack in Nigerian naira or, where offered, US dollars. By subscribing you also accept Paystack's terms.</li>
+      <li>Twual Pro <strong>renews automatically</strong> every month, or every year on the yearly plan, and your payment method is charged at the start of each period until you cancel.</li>
       <li>If a renewal payment fails, we may retry it. If it still fails, your account returns to Twual Free.</li>
       <li>Prices include any taxes we are required to charge unless stated otherwise.</li>
     </ul> },
@@ -196,7 +196,7 @@ const refunds: LegalDoc = {
   kicker: 'REFUNDS',
   summary: 'How cancelling and refunds work for Twual Pro.',
   sections: [
-    { id: 'plan', heading: 'Twual Pro is monthly', body: <p>Twual Pro is billed monthly in advance at ₦999 (or the price shown at checkout) through Paystack, and renews automatically until you cancel.</p> },
+    { id: 'plan', heading: 'Monthly or yearly', body: <p>Twual Pro is billed in advance through Paystack, either monthly (₦999, or $0.99 where offered) or yearly (₦11,389, or $11.29 where offered), or at the price shown at checkout, and renews automatically until you cancel.</p> },
     { id: 'cancel', heading: 'Cancel any time', body: <p>Cancel from the billing page in your account. Your cancellation takes effect at the <strong>end of the current billing period</strong>: you keep Pro until then and you will not be charged again. We do not give partial refunds for unused days in a period.</p> },
     { id: 'eligible', heading: 'When we refund', body: <>
       <p>We will refund you in full if, within <strong>14 days</strong> of the charge, you tell us about:</p>

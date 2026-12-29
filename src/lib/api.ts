@@ -45,12 +45,18 @@ export type SheetSyncConfig = { enabled: boolean; spreadsheet_id: string; source
 export type SheetSyncRun = { id: string; spreadsheet_id: string; source_url: string; sheet_name: string; status: string; total_rows: number; candidate_rows: number; rejected_rows: number; duplicate_rows: number; warning_rows: number; error_message: string | null; started_at: string; completed_at: string | null };
 export type SheetSyncRow = { id: string; run_id: string; row_number: number; sheet_record_id: string | null; dedupe_key: string; title: string; provider: string; status: string; candidate_id: string | null; image_url: string | null; normalized_data: Record<string, unknown>; validation_errors: string[]; warnings: string[] };
 export type SheetSyncRunDetail = SheetSyncRun & { rows: SheetSyncRow[] };
-export type BillingPlan = { code: string; display_name: string; price_minor: number; currency: string; interval: string; features: string[]; active: boolean; paystack_configured?: boolean };
-export type Subscription = { id: string; plan_code: string; status: string; provider_subscription_ref: string | null; current_period_end?: string | null; cancel_at_period_end?: boolean; cancelled_at?: string | null; last_payment_status?: string | null };
+export type BillingInterval = 'month' | 'year';
+export type BillingCurrency = 'NGN' | 'USD';
+/** One price of a plan from GET /billing/plans (amounts in kobo or cents). */
+export type BillingPrice = { interval: BillingInterval; currency: BillingCurrency; amount_minor: number; display_amount: string; monthly_equivalent_minor: number; monthly_equivalent_display: string; savings_percent: number; available: boolean };
+/** price_minor/currency/interval are the legacy monthly NGN fields; prices holds the full catalogue. */
+export type BillingPlan = { code: string; display_name: string; price_minor: number; currency: string; interval: string; features: string[]; active: boolean; paystack_configured?: boolean; available?: boolean; coming_soon?: boolean; tagline?: string | null; prices?: BillingPrice[] };
+export type BillingCheckoutChoice = { plan?: 'twual_pro'; interval: BillingInterval; currency: BillingCurrency };
+export type Subscription = { id: string; plan_code: string; status: string; provider_subscription_ref: string | null; current_period_end?: string | null; cancel_at_period_end?: boolean; cancelled_at?: string | null; last_payment_status?: string | null; billing_interval?: BillingInterval | null; currency?: BillingCurrency | null };
 export type BillingPayment = { id: string; reference: string; amount: number; currency: string; channel: string | null; status: string; paid_at: string | null; receipt_url?: string | null };
 export type BillingSummary = { current_plan: BillingPlan; subscription: Subscription | null; entitlement_active: boolean; pending_checkout: boolean; latest_payment_status: string | null; next_billing_date: string | null };
 export type BillingCheckout = { reference: string; authorization_url: string; checkout_session_id: string; status: string };
-export type BillingCheckoutStatus = { reference: string; status: string; plan_code: string; authorization_url?: string | null; payment_status?: string | null; subscription_status?: string | null; entitlement_active: boolean; message?: string | null };
+export type BillingCheckoutStatus = { reference: string; status: string; plan_code: string; authorization_url?: string | null; payment_status?: string | null; subscription_status?: string | null; entitlement_active: boolean; message?: string | null; billing_interval?: BillingInterval | null; currency?: BillingCurrency | null; amount?: number | null };
 export type BillingAdminHealth = { configured: boolean; environment: string; plan_code_configured: boolean; webhook_url_configured: boolean; last_received_webhook?: string | null; last_processed_webhook?: string | null; failed_webhook_count: number; duplicate_event_count: number; pending_payment_count: number; failed_payment_count: number; subscription_states: Record<string, number> };
 
 const configuredApiUrl = import.meta.env.VITE_API_URL as string | undefined
@@ -163,7 +169,7 @@ export const twualApi = {
   getBillingPlans: () => request<BillingPlan[]>('/billing/plans'),
   getBillingSummary: (token: string) => request<BillingSummary>('/billing/summary', { headers: auth(token) }),
   getBillingPayments: (token: string) => request<BillingPayment[]>('/billing/payments', { headers: auth(token) }),
-  startBillingCheckout: (token: string, plan_code = 'twual_pro') => request<BillingCheckout>('/billing/checkout', { method: 'POST', headers: auth(token), body: JSON.stringify({ plan_code }) }),
+  startBillingCheckout: (token: string, choice: BillingCheckoutChoice = { interval: 'month', currency: 'NGN' }) => request<BillingCheckout>('/billing/checkout', { method: 'POST', headers: auth(token), body: JSON.stringify({ plan: choice.plan || 'twual_pro', interval: choice.interval, currency: choice.currency }) }),
   getBillingCheckout: (token: string, reference: string) => request<BillingCheckoutStatus>(`/billing/checkout/${encodeURIComponent(reference)}`, { headers: auth(token) }),
   verifyBillingCheckout: (token: string, reference: string) => request<BillingCheckoutStatus>(`/billing/checkout/${encodeURIComponent(reference)}/verify`, { method: 'POST', headers: auth(token) }),
   cancelBillingSubscription: (token: string) => request<{ status: string; cancel_at_period_end: boolean }>('/billing/subscription/cancel', { method: 'POST', headers: auth(token) }),
