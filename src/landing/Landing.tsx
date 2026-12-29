@@ -88,7 +88,7 @@ export function Landing() {
       <div className="wrap pulse-inner">
         <p className="kicker pulse-kicker" id="pulse-title"><span className="pulse-live" aria-hidden="true" />LIVE ON TWUAL RIGHT NOW</p>
         <RotatingText className="rotator-band" />
-        <div className="pulse-foot"><p className="pulse-pledge"><span className="dot" aria-hidden="true" />Verified opportunities only. <strong>No listing on Twual will ever ask you for money.</strong></p><a className="button button-accent" href={SIGNUP_URL}>Find what is open for you <span>↗</span></a></div>
+        <div className="pulse-foot"><p className="pulse-pledge"><span className="dot" aria-hidden="true" />Verified opportunities only. <strong>No listing on Twual will ever ask you for money.</strong></p><a className="button button-accent button-small" href={SIGNUP_URL}>Find what is open for you <span>↗</span></a></div>
       </div>
     </section>
 
