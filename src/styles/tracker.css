@@ -148,7 +148,7 @@
   .tk-row .tk-actions { justify-content:flex-start; }
 }
 @media (max-width:800px) {
-  .runner-sidebar nav { grid-template-columns:repeat(4,1fr); }
+  .runner-sidebar nav { grid-template-columns:repeat(5,1fr); }
   .tracker { padding-top:20px; }
   .tk-counts b { font-size:21px; }
   .tk-counts li { padding:11px 8px; }

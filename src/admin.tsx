@@ -5,10 +5,11 @@ import { session } from './lib/session'
 import { adminApi, normaliseItems, type AdminLive, type AdminOpportunity, type AdminOrg, type Collection, type CollectionInput, type CollectionKind, type ReportResolution, type TrustReport } from './lib/api/admin'
 import { ORG_TYPES, evidenceLabel, orgReason, orgTypeLabel, parseReelUrl, type ManagedReel, type OrgStatus, type ReelOrientation, type ReelStatus } from './lib/api/orgs'
 import { ConfirmDialog, Dialog, Drawer, EmptyState, ErrorState, Loading, Mark, OpportunityViewersDrawer, PortalAuth, ReelViewersDrawer, StatusChip, VerifiedSeal, errorText, fmtDate, fmtDuration, fmtNumber, useLoad, useSignedIn } from './source'
+import { CustomersSection } from './customers'
 import './styles/admin.css'
 
-type Section = 'overview' | 'live' | 'organisations' | 'reviews' | 'reels' | 'collections' | 'reports' | 'sheet' | 'billing'
-const SECTIONS: Array<[Section, string]> = [['overview', 'Overview'], ['live', 'Live now'], ['organisations', 'Organisations'], ['reviews', 'Opportunity reviews'], ['reels', 'Reels moderation'], ['collections', 'Collections'], ['reports', 'Reports'], ['sheet', 'Sheet sync and ingestion'], ['billing', 'Billing health']]
+type Section = 'overview' | 'customers' | 'live' | 'organisations' | 'reviews' | 'reels' | 'collections' | 'reports' | 'sheet' | 'billing'
+const SECTIONS: Array<[Section, string]> = [['overview', 'Overview'], ['customers', 'Customers'], ['live', 'Live now'], ['organisations', 'Organisations'], ['reviews', 'Opportunity reviews'], ['reels', 'Reels moderation'], ['collections', 'Collections'], ['reports', 'Reports'], ['sheet', 'Sheet sync and ingestion'], ['billing', 'Billing health']]
 type Notify = (message: string, tone?: 'good' | 'bad') => void
 
 export default function AdminWorkspace() {
@@ -32,6 +33,7 @@ export default function AdminWorkspace() {
       <div className="pt-toast-region" aria-live="polite">{toast && <p className={`pt-toast pt-toast-${toast.tone}`}>{toast.message}<button aria-label="Dismiss" onClick={() => setToast(null)}>×</button></p>}</div>
       <header className="ad-head"><h1>{SECTIONS.find(([key]) => key === section)?.[1]}</h1></header>
       {section === 'overview' && <OverviewSection go={setSection} />}
+      {section === 'customers' && <CustomersSection notify={notify} />}
       {section === 'live' && <LiveSection />}
       {section === 'organisations' && <OrganisationsSection notify={notify} />}
       {section === 'reviews' && <ReviewsSection notify={notify} />}

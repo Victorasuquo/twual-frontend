@@ -3,6 +3,7 @@ import { Component, FormEvent, useCallback, useEffect, useMemo, useRef, useState
 import type { ErrorInfo, ReactNode } from 'react'
 import { ApiError, type LineItem, type MeResponse, type Move, type OnboardingState, type Opportunity, type Quota, type Resume, twualApi } from './lib/api'
 import { LocationPicker, NationalitySelect, nationalityCountry } from './LocationPicker'
+import { ProfileView } from './profile'
 import { downloadJson, errorMessage, isQuotaError, isTeaser, runnerApi, safeRedirect, setPageMeta, type CvSuggestions, type LineTeaser, type MoveStep, type Taxonomy, type TrackerResponse } from './lib/api/runner'
 import { navigate, usePathname } from './lib/router'
 import { session } from './lib/session'
@@ -240,11 +241,12 @@ function SettingsView({ me, onboarding, labels, onSignOut, onPasswordChanged }: 
   </div>
 }
 
-type View = 'line' | 'tracker' | 'settings' | 'billing'
-const viewFor = (pathname: string): View => /^\/app\/(tracker|locker|trail)(\/|$)/.test(pathname) ? 'tracker' : pathname.startsWith('/app/settings') ? 'settings' : pathname === '/app/billing' ? 'billing' : 'line'
+type View = 'line' | 'tracker' | 'profile' | 'settings' | 'billing'
+const viewFor = (pathname: string): View => /^\/app\/(tracker|locker|trail)(\/|$)/.test(pathname) ? 'tracker' : pathname.startsWith('/app/profile') ? 'profile' : pathname.startsWith('/app/settings') ? 'settings' : pathname === '/app/billing' ? 'billing' : 'line'
 const headings: Record<View, [string, ReactNode]> = {
   line: ['YOUR PERSONALISED FEED', <>Your Line.<br /><em>Make a move.</em></>],
   tracker: ['YOUR APPLICATION TRACKER', <>Every move<br /><em>counts.</em></>],
+  profile: ['YOUR PROFILE', <>This is you.<br /><em>On Twual.</em></>],
   settings: ['YOUR ACCOUNT', <>Your context.<br /><em>Your control.</em></>],
   billing: ['YOUR TWUAL PLAN', <>Keep moving.<br /><em>Stay in control.</em></>],
 }
@@ -301,9 +303,9 @@ function RunnerApp() {
   if (booting && !onboarding) return <main className="runner-loading" aria-busy="true"><span className="empty-orbit">t</span><p className="runner-status">Opening your Twual space…</p></main>
   if (error && !onboarding) return <main className="runner-crash" role="alert"><h1>We could not open Twual.</h1><p>{error}</p><button className="button button-accent" onClick={() => void loadBase()}>Try again</button></main>
   if (pathname === '/app/billing/result') return <BillingResult token="" onBack={() => navigate('/app/billing')} />
-  if (onboarding && taxonomy && (pathname === '/app/onboarding' || !onboarding.can_enter_line) && view !== 'billing' && view !== 'settings') return <OnboardingWizard state={onboarding} me={me} taxonomy={taxonomy} onComplete={() => { navigate('/app', true); void loadBase() }} onSignOut={() => void signOut()} />
+  if (onboarding && taxonomy && (pathname === '/app/onboarding' || !onboarding.can_enter_line) && view !== 'billing' && view !== 'settings' && view !== 'profile') return <OnboardingWizard state={onboarding} me={me} taxonomy={taxonomy} onComplete={() => { navigate('/app', true); void loadBase() }} onSignOut={() => void signOut()} />
   const [kicker, title] = headings[view]
-  const nav: [View | 'reels', string, string, ReactNode][] = [['line', '/app', 'The Line', quota?.plan === 'free' && quota.limit ? `${quota.used}/${quota.limit}` : ''], ['tracker', '/app/tracker', 'Tracker', tracker?.summary.active || ''], ['reels', '/reels', 'Reels', '▶'], ['settings', '/app/settings', 'Settings', `${me?.profile?.completion_percent ?? 0}%`]]
+  const nav: [View | 'reels', string, string, ReactNode][] = [['line', '/app', 'The Line', quota?.plan === 'free' && quota.limit ? `${quota.used}/${quota.limit}` : ''], ['tracker', '/app/tracker', 'Tracker', tracker?.summary.active || ''], ['reels', '/reels', 'Reels', '▶'], ['profile', '/app/profile', 'Profile', ''], ['settings', '/app/settings', 'Settings', `${me?.profile?.completion_percent ?? 0}%`]]
   return <main className="runner-shell">
     <aside className="runner-sidebar"><a className="wordmark" href="/"><span className="mark">t</span> twual</a><p className="kicker">RUNNER SPACE</p><nav aria-label="Runner workspace">{nav.map(([key, href, label, badge]) => <a key={key} href={href} className={view === key ? 'active' : ''} aria-current={view === key ? 'page' : undefined}>{label} <span>{badge}</span></a>)}</nav><button className="runner-logout" onClick={() => void signOut()}>Sign out</button></aside>
     <section className="runner-main">
@@ -318,6 +320,7 @@ function RunnerApp() {
         <div className="line-after" ref={sentinel}>{nextOffset !== null ? <button className="button button-outline" onClick={() => void loadLine(nextOffset)} disabled={loading}>{loading ? 'Loading…' : 'Load more ↗'}</button> : items.length > 0 && <span>You are caught up.</span>}{loading && !items.length && <span className="runner-status" aria-busy="true">Loading your Line…</span>}</div>
       </>}
       {view === 'tracker' && <TrackerView key={trackerFocus || 'tracker'} data={tracker} error={trackerError} focus={trackerFocus} onReload={loadTracker} setData={change => setTracker(current => current ? change(current) : current)} onOpenListing={setDetailId} onQuota={refreshQuota} />}
+      {view === 'profile' && <ProfileView onChanged={() => void loadBase()} />}
       {view === 'settings' && <SettingsView me={me} onboarding={onboarding} labels={labels} onSignOut={() => void signOut()} onPasswordChanged={() => void loadBase()} />}
       {view === 'billing' && <BillingPanel token="" onBack={() => navigate('/app')} />}
     </section>
