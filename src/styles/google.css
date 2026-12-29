@@ -7,3 +7,5 @@
 .google-divider { display:flex; align-items:center; gap:14px; margin:22px 0 4px; color:#69736b; font:500 10px 'DM Mono',monospace; letter-spacing:.14em; text-transform:uppercase; }
 .google-divider:before,.google-divider:after { content:""; flex:1; height:1px; background:var(--line,rgba(23,34,28,.16)); }
 .google-after .google-signin { margin-top:14px; }
+.google-signin.is-off { opacity:.6; }
+.google-off-note { margin:8px 0 0; color:#8a5a00; font:500 11px/1.5 "DM Mono",monospace; }
