@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { LEGAL_EFFECTIVE, LEGAL_UPDATED, legalDocs } from './legal'
 import type { LegalKind } from './legal'
+import { PricingPlans } from './PricingPlans'
 import { SiteFooter } from './SiteFooter'
 import { SIGNUP_URL, SiteNav } from './SiteNav'
 
@@ -14,13 +15,12 @@ function Faq({ items }: { items: [string, string][] }) {
   return <div className="faq-list">{items.map(([q, a], i) => <div className="faq-item" key={q}><h3><button aria-expanded={open === i} aria-controls={`pfaq-${i}`} onClick={() => setOpen(open === i ? null : i)}><span>{q}</span><span aria-hidden="true">{open === i ? '−' : '+'}</span></button></h3><p id={`pfaq-${i}`} hidden={open !== i}>{a}</p></div>)}</div>
 }
 
-const freeFeatures = ['5 opportunities a day, across every category', 'Your personal Line, ranked for you', 'Locks and your Locker', 'Your Trail of applications', 'Reels from verified organisations']
-const proFeatures = ['Unlimited opportunities every day', 'Early alerts when new matches land', 'Application and deadline reminders', 'Priority support', 'Everything in Free']
 const pricingFaq: [string, string][] = [
   ['What counts as one of my 5 a day?', 'Each distinct opportunity you are shown on your Line counts once per day, in any category. Seeing the same one again does not count twice. Reels never count, and anyone can open a single opportunity someone shares with them. The count resets at midnight, Nigerian time.'],
   ['Are scholarships included in the free limit?', 'Yes. The 5-a-day limit covers every category, scholarships and funded education included. Pro removes the limit.'],
-  ['How do I pay?', 'Pro is ₦999 a month, paid securely by card through Paystack and renewed monthly. Twual never sees your full card number.'],
-  ['Can I cancel?', 'Any time, from the billing page. You keep Pro until the end of the month you have paid for and are not charged again.'],
+  ['How do I pay?', 'Pro is ₦999 a month, or ₦11,389 a year (5% off twelve months). Where US dollar payments are on, it is $0.99 a month or $11.29 a year. You pay securely through Paystack, and Twual never sees your full card number.'],
+  ['What is Twual Pro AI?', 'A plan we are building for $5 a month: AI CV review tailored to each opportunity, drafted essays and cover letters, an eligibility check before you apply, and interview prep. It is not on sale yet, and naira pricing comes at launch.'],
+  ['Can I cancel?', 'Any time, from the billing page. You keep Pro until the end of the month or year you have paid for and are not charged again.'],
   ['Do you give refunds?', 'Yes for duplicate or mistaken charges reported within 14 days. See the Refund Policy for the details.'],
   ['Will an opportunity ever ask me to pay?', 'No. Pro pays for speed and tools on Twual. No listing on Twual may ask you to pay to apply. If one does, report it.'],
 ]
@@ -29,10 +29,7 @@ export function PricingPage() {
   usePageTitle('Pricing')
   return <div className="marketing-page"><SiteNav /><main id="main">
     <section className="page-hero wrap"><p className="kicker">PRICING</p><h1>Free to find.<br /><em>Pro to move faster.</em></h1><p className="page-intro">Start with 5 opportunities a day across every category. Go Pro for the whole Line, every day, and a nudge before every deadline.</p></section>
-    <section className="plans wrap" aria-label="Plans">
-      <article className="plan"><header><h2>Twual Free</h2><p className="plan-price"><strong>₦0</strong><span>forever</span></p><p>Everything you need to find your next move.</p></header><ul>{freeFeatures.map(f => <li key={f}><Check />{f}</li>)}</ul><a className="button button-outline" href={SIGNUP_URL}>Get started free ↗</a></article>
-      <article className="plan plan-pro"><header><h2>Twual Pro</h2><p className="plan-price"><strong>₦999</strong><span>per month</span></p><p>For Runners applying seriously this season.</p></header><ul>{proFeatures.map(f => <li key={f}><Check />{f}</li>)}</ul><a className="button button-accent" href="/app/billing">Go Pro ↗</a><small>Billed monthly through Paystack. Cancel any time; Pro stays on until the period ends.</small></article>
-    </section>
+    <section className="wrap pp-page-wrap" aria-label="Plans"><PricingPlans variant="page" /></section>
     <section className="faq wrap"><div><p className="kicker">QUESTIONS</p><h2>Straight answers<br /><em>about money.</em></h2><a className="text-link" href="/refunds">Read the Refund Policy ↗</a></div><Faq items={pricingFaq} /></section>
   </main><SiteFooter /></div>
 }

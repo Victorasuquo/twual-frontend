@@ -1,0 +1,83 @@
+/* Shared plan cards (PricingPlans): /pricing, landing pricing section and /app/billing. */
+.pp { display:grid; gap:22px; width:100%; min-width:0; }
+.pp-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* Segmented toggles: native radios, a sliding thumb behind the active option. */
+.pp-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.pp-toggle { position:relative; display:grid; grid-template-columns:1fr 1fr; margin:0; padding:4px; min-width:0; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.55); }
+.pp-thumb { position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:999px; background:var(--ink); box-shadow:0 6px 18px rgba(23,34,28,.18); transition:transform .38s cubic-bezier(.2,.9,.25,1.15); }
+.pp-toggle[data-active="1"] .pp-thumb { transform:translateX(100%); }
+.pp-toggle label { position:relative; z-index:1; display:flex; justify-content:center; cursor:pointer; }
+.pp-toggle input { position:absolute; inset:0; margin:0; opacity:0; cursor:inherit; }
+.pp-toggle label>span { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:0 16px; border-radius:999px; color:var(--ink); font-size:12px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; transition:color .25s ease; }
+.pp-toggle label.is-on>span { color:var(--paper); }
+.pp-toggle input:focus-visible+span { outline:3px solid var(--yellow); outline-offset:2px; }
+.pp-toggle label.is-disabled { cursor:not-allowed; opacity:.45; }
+.pp-pill { padding:3px 7px; border-radius:999px; background:var(--yellow); color:var(--ink); font:500 9px/1.2 'DM Mono',monospace; font-style:normal; letter-spacing:.08em; text-transform:uppercase; }
+
+/* Cards */
+.pp-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:stretch; }
+.pp-card { position:relative; display:flex; flex-direction:column; gap:22px; min-width:0; padding:30px 28px 28px; border:1px solid var(--line); border-radius:16px; background:#f7f3ea; transition:transform .3s ease, box-shadow .3s ease; }
+.pp-card:hover { transform:translateY(-3px); box-shadow:0 18px 40px -26px rgba(23,34,28,.45); }
+.pp-card header { display:grid; gap:12px; }
+.pp-name { margin:0; color:var(--green); font:500 10px/1.2 'DM Mono',monospace; letter-spacing:.16em; }
+.pp-price { display:flex; align-items:baseline; gap:8px; margin:6px 0 0; min-height:62px; }
+.pp-amount { display:inline-block; font-size:clamp(46px,5vw,64px); font-weight:620; line-height:.95; letter-spacing:-.07em; animation:pp-in .45s cubic-bezier(.2,.9,.25,1) both; }
+.pp-price>span { color:var(--muted); font-size:13px; font-weight:650; }
+.pp-sub { min-height:40px; margin:0; color:var(--muted); font-size:13px; line-height:1.5; animation:pp-fade .45s ease both; }
+.pp-sub b { color:inherit; font-weight:750; }
+.pp-card ul { display:grid; gap:10px; margin:0; padding:0; list-style:none; font-size:13px; line-height:1.45; }
+.pp-card li { display:flex; gap:9px; }
+.pp-tick { flex:none; margin-top:2px; color:var(--green); }
+.pp-card .button { align-self:flex-start; margin-top:auto; }
+.pp-note { margin:auto 0 0; color:#c3d0c5; font-size:12px; }
+
+.pp-tag { position:absolute; top:-11px; left:24px; padding:5px 10px; border-radius:999px; background:var(--yellow); color:var(--ink); font:500 9px/1.2 'DM Mono',monospace; letter-spacing:.1em; }
+.pp-card.is-current { box-shadow:0 0 0 3px var(--yellow); }
+
+.pp-featured { color:var(--paper); background:var(--green); border-color:var(--green); }
+.pp-featured .pp-name { color:var(--yellow); }
+.pp-featured .pp-price>span,.pp-featured .pp-sub { color:#c9dbcd; }
+.pp-featured .pp-sub b { color:var(--yellow); }
+.pp-featured .pp-tick { color:var(--yellow); }
+.pp-tag-light { background:var(--paper); }
+
+.pp-soon { background:transparent; border-style:dashed; }
+.pp-soon .pp-amount { color:#3d4a42; }
+.pp-soon ul { color:#4b564e; }
+.pp-tag-soon { background:var(--ink); color:var(--paper); }
+.pp-soon .button[disabled] { cursor:not-allowed; opacity:.6; transform:none; }
+
+.pp-foot { margin:2px 0 0; color:var(--muted); font-size:12px; line-height:1.6; }
+
+/* Landing: intro on top, cards across the full width. */
+.pricing.pricing-wide { display:flex; flex-direction:column; gap:42px; }
+.pricing.pricing-wide>div:first-child { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:20px 48px; }
+.pricing.pricing-wide>div:first-child>.muted { max-width:420px; margin:0; }
+.pricing.pricing-wide .pricing-more { margin-top:0; }
+
+/* App (/app/billing) */
+.pp-app { margin:16px 0; }
+.pp-app .pp-card { padding:26px 22px 22px; }
+.pp-app .pp-amount { font-size:clamp(38px,4vw,50px); }
+
+@keyframes pp-in { from { opacity:0; transform:translateY(10px) scale(.98); filter:blur(3px); } to { opacity:1; transform:none; filter:none; } }
+@keyframes pp-fade { from { opacity:0; } to { opacity:1; } }
+
+@media (max-width:980px) {
+  .pp-grid { grid-template-columns:1fr; gap:22px; }
+  .pp-price,.pp-sub { min-height:0; }
+}
+@media (max-width:520px) {
+  .pp-controls { display:grid; grid-template-columns:1fr; }
+  .pp-toggle label>span { padding:0 10px; }
+  .pp-card { padding:26px 20px 22px; }
+  .pp-card .button { align-self:stretch; text-align:center; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pp-thumb,.pp-card { transition:none; }
+  .pp-amount,.pp-sub { animation:none; }
+  .pp-card:hover { transform:none; }
+}
+.pp-page-wrap { padding:0 0 120px; }
+@media (max-width:800px) { .pp-page-wrap { padding-bottom:82px; } }
