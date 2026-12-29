@@ -29,15 +29,10 @@ export function GoogleMark() {
 /** Full-width Google button with an "or" divider (below, or above with dividerFirst). Renders nothing if Google is off. */
 export function GoogleSignIn({ next, dividerLabel = 'or with email', dividerFirst = false }: { next: string; dividerLabel?: string; dividerFirst?: boolean }) {
   const available = useGoogleSignIn()
-  // Production hides a button that cannot work. Development keeps it visible and says why, so a
-  // missing GOOGLE_CLIENT_ID on the API never looks like a missing feature.
+  // Hidden in production when the API has no Google client; visible in development so it can be seen.
   if (available === false && !import.meta.env.DEV) return null
   const href = `${API_URL}/auth/google/start?redirect=${encodeURIComponent(next)}`
-  const off = available === false
-  const button = <>
-    <a className={`google-signin${off ? ' is-off' : ''}`} href={href} data-reload aria-describedby={off ? 'google-off-note' : undefined}><GoogleMark /><span>Continue with Google</span></a>
-    {off && <p className="google-off-note" id="google-off-note">Development note: Google sign-in is off on this API. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in twual-backend/.env and restart it.</p>}
-  </>
+  const button = <a className="google-signin" href={href} data-reload><GoogleMark /><span>Continue with Google</span></a>
   const divider = <div className="google-divider" role="separator"><span>{dividerLabel}</span></div>
   return dividerFirst ? <>{divider}<div className="google-after">{button}</div></> : <>{button}{divider}</>
 }

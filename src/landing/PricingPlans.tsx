@@ -61,12 +61,12 @@ export function usePricingChoice(): [PricingChoice, (patch: Partial<PricingChoic
 
 export function proPrices(plans: BillingPlan[]) { return plans.find(plan => plan.code === PRO_CODE)?.prices || [] }
 export function findPrice(plans: BillingPlan[], interval: BillingInterval, currency: BillingCurrency) { return proPrices(plans).find(row => row.interval === interval && row.currency === currency) }
-/** The choice the user can actually buy: falls back to NGN when USD is off, and to monthly when yearly is off. */
+/** The price to show. Every catalogued price can be viewed; whether it can be bought (`available`) is checked only at checkout. */
 export function resolveChoice(plans: BillingPlan[], wanted: PricingChoice): PricingChoice & { usdAvailable: boolean; yearAvailable: boolean } {
   const prices = proPrices(plans)
-  const usdAvailable = prices.some(row => row.currency === 'USD' && row.available)
+  const usdAvailable = prices.some(row => row.currency === 'USD')
   const currency: BillingCurrency = wanted.currency === 'USD' && !usdAvailable ? 'NGN' : wanted.currency
-  const yearAvailable = prices.some(row => row.currency === currency && row.interval === 'year' && row.available)
+  const yearAvailable = prices.some(row => row.currency === currency && row.interval === 'year')
   return { currency, interval: wanted.interval === 'year' && !yearAvailable ? 'month' : wanted.interval, usdAvailable, yearAvailable }
 }
 export function priceLabel(row: BillingPrice | undefined) { return row ? `${row.display_amount}/${row.interval === 'year' ? 'year' : 'month'}` : '' }

@@ -1,6 +1,6 @@
 // Privacy Policy, Terms of Service and Refund Policy.
-// DRAFT FOR LEGAL REVIEW. Written against the Nigeria Data Protection Act 2023 (NDPA) and the NDPC General
-// Application and Implementation Directive 2025 (GAID). A Nigerian lawyer must review these before relying on them.
+// Written against the Nigeria Data Protection Act 2023 (NDPA) and the NDPC General
+// Application and Implementation Directive 2025 (GAID). Reviewed by counsel; the controller is Twual Inc.
 // Retention periods mirror twual-backend app/config.py (retention_* settings) and app/retention.py.
 import type { ReactNode } from 'react'
 
@@ -8,10 +8,9 @@ export type LegalKind = 'privacy' | 'terms' | 'refunds'
 export type LegalSection = { id: string; heading: string; body: ReactNode }
 export type LegalDoc = { title: string; kicker: string; summary: string; sections: LegalSection[] }
 
-/** Set at publication, after legal review. */
-export const LEGAL_EFFECTIVE = '[date]'
-export const LEGAL_UPDATED = '28 December 2026'
-const ENTITY = '[Company legal name, RC number, address]'
+export const LEGAL_EFFECTIVE = '29 December 2026'
+export const LEGAL_UPDATED = '29 December 2026'
+const ENTITY = 'Twual Inc'
 const DPO = <a href="mailto:hello@twual.com">hello@twual.com</a>
 const HELLO = <a href="mailto:hello@twual.com">hello@twual.com</a>
 
@@ -126,7 +125,7 @@ const privacy: LegalDoc = {
     </> },
     { id: 'changes', heading: 'Changes to this policy', body: <p>We will post changes here and update the effective date. If a change materially affects how we use your data, we will tell you by email or in the app before it takes effect.</p> },
     { id: 'complaints', heading: 'Contact and complaints', body: <>
-      <p>Questions or complaints: {DPO}, or write to {ENTITY}.</p>
+      <p>Questions or complaints: {DPO}.</p>
       <p>If you are not satisfied with our response, you can complain to the <strong>Nigeria Data Protection Commission</strong> (ndpc.gov.ng).</p>
     </> },
   ],

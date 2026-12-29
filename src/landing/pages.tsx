@@ -79,7 +79,7 @@ export function LegalPage({ page }: { page: 'privacy' | 'terms' | 'refunds' }) {
   const doc = legalDocs[page as LegalKind]
   usePageTitle(doc.title)
   return <div className="marketing-page legal-page"><SiteNav /><main id="main">
-    <section className="page-hero legal-hero wrap"><p className="legal-draft" role="note"><span className="dot" aria-hidden="true" />Draft for legal review. This document has not yet been reviewed by a lawyer.</p><p className="kicker">{doc.kicker}</p><h1>{doc.title}</h1><p className="page-intro">{doc.summary}</p><p className="legal-dates"><span>Effective: {LEGAL_EFFECTIVE}</span><span>Last updated: {LEGAL_UPDATED}</span></p></section>
+    <section className="page-hero legal-hero wrap"><p className="kicker">{doc.kicker}</p><h1>{doc.title}</h1><p className="page-intro">{doc.summary}</p><p className="legal-dates"><span>Effective: {LEGAL_EFFECTIVE}</span><span>Last updated: {LEGAL_UPDATED}</span></p></section>
     <div className="legal-layout wrap">
       <nav className="legal-toc" aria-label="On this page"><p>On this page</p><ol>{doc.sections.map(s => <li key={s.id}><a href={`#${s.id}`}>{s.heading}</a></li>)}</ol><p className="legal-other">{(['privacy', 'terms', 'refunds'] as const).filter(k => k !== page).map(k => <a key={k} href={`/${k}`}>{legalDocs[k].title}</a>)}</p></nav>
       <article className="legal-body">{doc.sections.map((s, i) => <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`}><h2 id={`${s.id}-h`}><span>{String(i + 1).padStart(2, '0')}</span>{s.heading}</h2>{s.body}</section>)}</article>

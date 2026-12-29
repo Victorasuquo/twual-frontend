@@ -508,7 +508,6 @@ a.button { display:inline-block; text-align:center; }
 /* Legal */
 .legal-hero { padding-bottom:56px; border-bottom:1px solid var(--line); }
 .legal-hero h1 { font-size:clamp(48px,6.4vw,88px); }
-.legal-draft { display:inline-flex; align-items:center; gap:2px; margin:0 0 34px; padding:8px 13px; border:1px solid rgba(175,124,0,.35); border-radius:999px; color:#7a5800; background:#f6ecd0; font:10px/1.4 'DM Mono',monospace; letter-spacing:.03em; }
 .legal-dates { display:flex; flex-wrap:wrap; gap:8px 26px; margin:28px 0 0; color:var(--green); font:11px 'DM Mono',monospace; }
 .legal-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:72px; padding:56px 0 120px; }
 .legal-toc { position:sticky; top:24px; align-self:start; max-height:calc(100dvh - 48px); overflow:auto; }
