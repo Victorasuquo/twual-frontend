@@ -22,7 +22,7 @@ const opportunities: Opportunity[] = [
 
 const categories = ['Study', 'Fellowships', 'Work', 'Capital', 'Competitions', 'Learning', 'Platform']
 const faqs = [
-  ['Is Twual free?', 'Yes. Twual Free shows you up to 5 opportunities a day across every category, plus The Line, Locks, your Trail and Reels. Twual Pro is ₦999 a month for unlimited opportunities each day, early alerts and application reminders.'],
+  ['Is Twual free?', 'Yes. Twual Free shows you up to 5 opportunities a day across every category, plus The Line, Locks, your Trail and Reels. Twual Pro is ₦999 ($0.99) a month, or ₦11,389 ($11.29) a year with 5% off, for unlimited opportunities each day, early alerts and application reminders.'],
   ['How do you verify opportunities?', 'We prioritise official programme pages, check application links, watch deadlines, and remove any Source that asks people to pay to apply. Nothing is published from a feed or spreadsheet without a person on our team reviewing it, unless it comes from an organisation we have already verified.'],
   ['How does Twual make money?', 'From Twual Pro subscriptions. Pro buys speed and tools. No opportunity on Twual will ever ask you to pay to apply.'],
   ['Is my CV safe?', 'Your CV is stored privately and used only to improve your Line. Organisations never get bulk access to Runner CVs. You can download or delete your data from your account at any time.'],

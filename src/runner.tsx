@@ -14,7 +14,8 @@ import './styles/runner.css'
 
 const moveStatuses = ['planned', 'started', 'submitted', 'landed', 'withdrawn']
 const PAGE = 20
-const PRO_PRICE = '₦999/month'
+// Follows the currency the Runner picked on the pricing page (see landing/PricingPlans.tsx).
+const PRO_PRICE = (() => { try { return JSON.parse(window.localStorage.getItem('twual.pricing.choice') || '{}').currency === 'USD' ? '$0.99/month' : '₦999/month' } catch { return '₦999/month' } })()
 const noop = () => undefined
 
 function initials(value: string) { return value.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'TW' }
