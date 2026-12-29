@@ -124,3 +124,10 @@ img.source-avatar { object-fit:cover; background:#fff; }
   .auth-tabs { display:flex; }
   .auth-tabs button { flex:1; }
 }
+/* Onboarding: global country + state/region picker */
+.location-field { margin:22px 0 6px; padding:0; border:0; min-width:0; }
+.location-field legend { margin-bottom:0; color:var(--green); font:9px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.08em; }
+.location-picker { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+.location-picker label:not(.check-row) { margin:10px 0 0 !important; }
+.location-picker select:disabled { opacity:.6; }
+@media (max-width:560px) { .location-picker { grid-template-columns:1fr; } }

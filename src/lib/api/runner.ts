@@ -7,7 +7,9 @@ export const isTeaser = (item: LineItem): item is LineTeaser => item.locked === 
 
 export type TaxonomyItem = { slug: string; label: string; description?: string }
 export type InterestField = { slug: string; label: string; tags: TaxonomyItem[] }
-export type Taxonomy = { categories: TaxonomyItem[]; interest_fields: InterestField[]; career_stages: TaxonomyItem[]; education_levels: TaxonomyItem[]; locations: (TaxonomyItem & { kind: 'state' | 'scope' })[]; nationalities: string[] }
+export type Taxonomy = { categories: TaxonomyItem[]; interest_fields: InterestField[]; career_stages: TaxonomyItem[]; education_levels: TaxonomyItem[]; locations: (TaxonomyItem & { kind: 'state' | 'scope' })[]; nationalities: string[]; countries?: Country[]; legacy_nationalities?: Record<string, string> }
+export type Country = { code: string; name: string; region_label: string; has_regions: boolean }
+export type CountryRegions = Country & { regions: string[] }
 export type TokenPair = { access_token: string; refresh_token: string; verification_token?: string | null }
 export type MoveStep = { id: string; status: string; notes: string | null; created_at: string }
 export type CvSuggestions = { skills: string[]; interests: string[]; career_stage: string | null; education_level: string | null; fields: string[]; languages: string[]; years_experience: number | null }
@@ -30,6 +32,7 @@ export type ProfilePatch = Partial<Pick<RunnerProfile, 'nationality' | 'location
 let taxonomyCache: Promise<Taxonomy> | null = null
 
 export const runnerApi = {
+  regions: (code: string) => request<CountryRegions>(`/taxonomy/countries/${encodeURIComponent(code)}/regions`),
   taxonomy: () => { taxonomyCache ??= request<Taxonomy>('/taxonomy').catch(error => { taxonomyCache = null; throw error }); return taxonomyCache },
   quota: () => request<Quota>('/line/quota', { headers: auth() }),
   tracker: () => request<TrackerResponse>('/tracker', { headers: auth() }),
