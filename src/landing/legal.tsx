@@ -12,7 +12,7 @@ export type LegalDoc = { title: string; kicker: string; summary: string; section
 export const LEGAL_EFFECTIVE = '[date]'
 export const LEGAL_UPDATED = '28 December 2026'
 const ENTITY = '[Company legal name, RC number, address]'
-const DPO = <a href="mailto:dpo@twual.com">dpo@twual.com</a>
+const DPO = <a href="mailto:hello@twual.com">hello@twual.com</a>
 const HELLO = <a href="mailto:hello@twual.com">hello@twual.com</a>
 
 const privacy: LegalDoc = {

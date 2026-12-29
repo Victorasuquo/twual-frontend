@@ -1,4 +1,4 @@
-// Hero facts rotator. Data: GET /public/site-metrics -> localStorage (refreshed at most once a day) -> bundled copy.
+// Landing "pulse" band facts rotator. Data: GET /public/site-metrics -> localStorage (refreshed at most once a day) -> bundled copy.
 //
 // Accessibility choices:
 // - The animated line is aria-hidden. Screen readers get the full list once, as a visually hidden list, so
@@ -121,10 +121,14 @@ export function RotatingText({ className = '' }: { className?: string }) {
     <div className="rotator-stage" aria-hidden="true" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
       {lines.map((line, i) => <p key={`${i}-${line}`} className={`rotator-line ${i === current ? 'is-active' : i === previous ? 'is-leaving' : ''}`}><Line text={line} animate={!reduced} active={i === current} key={i === current ? `c${cycle}` : 'idle'} /></p>)}
     </div>
-    <button type="button" className="rotator-toggle" aria-pressed={userPaused} onClick={togglePause} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
-      {userPaused ? <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor" /></svg> : <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2v8H2zM6 1h2v8H6z" fill="currentColor" /></svg>}
-      <span>{userPaused ? 'Play facts' : 'Pause facts'}</span>
-    </button>
+    <div className="rotator-controls">
+      <span className="rotator-count" aria-hidden="true">{String(current + 1).padStart(2, '0')}<i>/</i>{String(count).padStart(2, '0')}</span>
+      <span className="rotator-track" aria-hidden="true">{!paused && count > 1 && <span className="rotator-progress" key={`p${cycle}-${current}`} />}</span>
+      <button type="button" className="rotator-toggle" aria-pressed={userPaused} onClick={togglePause} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+        {userPaused ? <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor" /></svg> : <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2v8H2zM6 1h2v8H6z" fill="currentColor" /></svg>}
+        <span>{userPaused ? 'Play facts' : 'Pause facts'}</span>
+      </button>
+    </div>
     <span className="sr-only" aria-live="polite">{announce}</span>
   </div>
 }

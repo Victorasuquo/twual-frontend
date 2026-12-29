@@ -6,7 +6,7 @@ import { reelsApi, type Reel } from './lib/api/reels'
 import { errorMessage, openOpportunityPath, setPageMeta } from './lib/api/runner'
 import { navigate } from './lib/router'
 import { session } from './lib/session'
-import { ShareButton } from './share'
+import { ReelSignInGate, ShareButton } from './share'
 import './styles/reels.css'
 
 type YTPlayer = {
@@ -164,6 +164,11 @@ export function ReelPlayer({ reel, active = true, mounted = true, soundOn, onSou
 }
 
 export function ReelsPage() {
+  if (!session.access()) return <ReelSignInGate next="/reels" />
+  return <ReelsFeed />
+}
+
+function ReelsFeed() {
   const [items, setItems] = useState<Reel[]>([]); const [cursor, setCursor] = useState<string | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [done, setDone] = useState(false)
   const [active, setActive] = useState(0); const [soundOn, setSoundOn] = useState(false); const feed = useRef<HTMLDivElement>(null); const loadingRef = useRef(false)
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)')
@@ -192,7 +197,7 @@ export function ReelsPage() {
   }, [active, items.length, go])
   const home = session.access() ? '/app' : '/'
   return <main className="reels-shell">
-    <header className="reels-top"><a className="reels-back" href={home} aria-label="Back">←</a><strong>Reels</strong>{!session.access() && <a className="button button-small button-accent" href="/app?mode=signup&next=/reels">Join free</a>}</header>
+    <header className="reels-top"><a className="reels-back" href={home} aria-label="Back">←</a><strong>Reels</strong></header>
     <div className="reels-feed" ref={feed} tabIndex={-1} aria-label="Reels. Use the arrow keys or J and K to move between videos.">
       {items.map((reel, index) => <div className="reel-snap" data-index={index} key={reel.id}><ReelPlayer reel={reel} active={index === active} mounted={Math.abs(index - active) <= 1} soundOn={soundOn} onSoundOn={() => setSoundOn(true)} /></div>)}
       {!items.length && !loading && !error && <div className="reels-empty"><span className="empty-orbit">t</span><h1>No reels yet.</h1><p>Verified organisations are recording their first stories. Check back soon.</p><a className="button button-accent" href={home}>Back to Twual ↗</a></div>}

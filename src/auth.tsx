@@ -1,8 +1,8 @@
 // Workstream F owns this file: sign-in / sign-up screen (email + Google), the Google callback,
 // email verification, password reset and the verify-your-email banner.
+import { GoogleSignIn } from './GoogleSignIn'
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { API_URL } from './lib/api'
 import { errorMessage, runnerApi, safeRedirect, setPageMeta } from './lib/api/runner'
 import { navigate } from './lib/router'
 import { session } from './lib/session'
@@ -14,9 +14,6 @@ function AuthFrame({ kicker, title, children }: { kicker: string; title: ReactNo
   return <main className="runner-auth auth-screen"><a className="wordmark" href="/"><span className="mark">t</span> twual</a><section><p className="kicker">{kicker}</p><h1>{title}</h1>{children}</section></main>
 }
 
-function GoogleButton({ next }: { next: string }) {
-  return <a className="button google-button" href={`${API_URL}/auth/google/start?redirect=${encodeURIComponent(next)}`} data-reload><svg aria-hidden="true" viewBox="0 0 18 18" width="16" height="16"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z" /><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.5-1.8.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z" /><path fill="#FBBC05" d="M3.9 10.7a5.4 5.4 0 0 1 0-3.4V5H.9a9 9 0 0 0 0 8z" /><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.5 1.4l2.6-2.6A9 9 0 0 0 .9 5l3 2.3C4.6 5.2 6.6 3.6 9 3.6z" /></svg>Continue with Google</a>
-}
 
 /** Email + password sign in / sign up, with Google and forgot-password. `next` is where to go afterwards. */
 export function AuthScreen({ initialMode = 'signin', next = '/app', onAuthenticated }: { initialMode?: Mode; next?: string; onAuthenticated?: () => void }) {
@@ -41,7 +38,7 @@ export function AuthScreen({ initialMode = 'signin', next = '/app', onAuthentica
   return <AuthFrame kicker={mode === 'signup' ? 'CREATE A FREE RUNNER ACCOUNT' : mode === 'forgot' ? 'RESET YOUR PASSWORD' : 'WELCOME BACK'} title={title}>
     {mode !== 'forgot' && <div className="auth-tabs" role="tablist" aria-label="Account"><button role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'active' : ''} onClick={() => switchTo('signin')}>Sign in</button><button role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => switchTo('signup')}>Create account</button></div>}
     <p>{mode === 'signup' ? 'Free forever. Five fresh opportunities a day, matched to your interests, with no payment to apply. Ever.' : mode === 'forgot' ? 'Enter the email you signed up with and we will send you a link to choose a new password.' : 'Sign in to see your matched opportunities, Locker, deadlines and Trail.'}</p>
-    {mode !== 'forgot' && <><GoogleButton next={destination} /><div className="auth-divider"><span>or with email</span></div></>}
+    {mode !== 'forgot' && <GoogleSignIn next={destination} />}
     <form onSubmit={submit} noValidate={false}>
       {mode === 'signup' && <label>Your name<input required minLength={2} maxLength={160} value={fullName} onChange={event => setFullName(event.target.value)} autoComplete="name" /></label>}
       <label>Email<input required type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" inputMode="email" /></label>
@@ -67,7 +64,7 @@ export function AuthCallback() {
     const params = new URLSearchParams(window.location.hash.slice(1))
     window.history.replaceState(null, '', window.location.pathname) // never leave the code in history
     const code = params.get('code'); const failure = params.get('error')
-    if (failure || !code) { setError(failure === 'access_denied' ? 'Google sign-in was cancelled.' : failure ? 'Google sign-in did not complete. Please try again.' : 'This sign-in link is incomplete.'); return }
+    if (failure || !code) { setError(failure === 'access_denied' ? 'Google sign-in was cancelled.' : failure === 'google_unavailable' ? 'Google sign-in is not available right now. Please sign in with your email and password.' : failure ? 'Google sign-in did not complete. Please try again.' : 'This sign-in link is incomplete.'); return }
     runnerApi.googleExchange(code).then(tokens => { session.set({ access_token: tokens.access_token, refresh_token: tokens.refresh_token }); navigate(safeRedirect(params.get('redirect')), true) }).catch(reason => setError(errorMessage(reason, 'This sign-in link has expired. Please try again.')))
   }, [])
   if (!error) return <AuthFrame kicker="GOOGLE SIGN-IN" title={<>Signing you in<br /><em>one moment.</em></>}><p className="runner-status" aria-busy="true">Checking with Google…</p></AuthFrame>

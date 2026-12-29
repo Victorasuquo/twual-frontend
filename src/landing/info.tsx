@@ -25,8 +25,8 @@ const content: Record<InfoPage, { kicker: string; title: ReactNode; intro: strin
     intro: 'Twual is starting in Uyo and building for the next move across Nigeria and Africa. Tell us what you want to see on the Line.',
     sections: [
       ['For Runners', <>Create a free account to build your Line. For help with your account, billing or a listing that looks wrong, write to <a href="mailto:hello@twual.com">hello@twual.com</a>. You can also report a listing straight from its card.</>],
-      ['For organisations', <>If your organisation runs a legitimate scholarship, fellowship, job, grant, competition or learning programme, <a href="/partners/onboard">create an organisation profile</a> and apply for verification. For partnerships, write to <a href="mailto:partners@twual.com">partners@twual.com</a>.</>],
-      ['Your data', <>To exercise your data rights, use the export and delete controls in your account settings, or write to our data protection contact at <a href="mailto:dpo@twual.com">dpo@twual.com</a>. See the <a href="/privacy">Privacy Policy</a>.</>],
+      ['For organisations', <>If your organisation runs a legitimate scholarship, fellowship, job, grant, competition or learning programme, <a href="/partners/onboard">create an organisation profile</a> and apply for verification. For partnerships, write to <a href="mailto:hello@twual.com">hello@twual.com</a>.</>],
+      ['Your data', <>To exercise your data rights, use the export and delete controls in your account settings, or write to our data protection contact at <a href="mailto:hello@twual.com">hello@twual.com</a>. See the <a href="/privacy">Privacy Policy</a>.</>],
       ['Stories and press', <>Landed something through Twual? Write to <a href="mailto:stories@twual.com">stories@twual.com</a>. For everything else, <a href="mailto:hello@twual.com">hello@twual.com</a>.</>],
     ],
   },

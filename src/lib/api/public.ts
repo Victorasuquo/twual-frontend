@@ -12,7 +12,8 @@ export type OgMeta = { title: string; description: string; image: string; url: s
 export const publicApi = {
   /** Always viewable from a shared link. When signed in the view is recorded (source "share"). 404 when not published. */
   opportunity: (shareCode: string) => request<PublicOpportunity>(`/public/opportunities/${encodeURIComponent(shareCode)}`, { headers: session.access() ? auth() : {} }),
-  reel: (shareCode: string) => request<Reel>(`/public/reels/${encodeURIComponent(shareCode)}`),
+  /** Signed in: the full reel. Logged out: a preview (requires_sign_in) without the playable video. */
+  reel: (shareCode: string) => request<Reel>(`/public/reels/${encodeURIComponent(shareCode)}`, { headers: session.access() ? auth() : {} }),
   /** Landing hero rotator lines from the Google Sheet (cached server-side; Cache-Control max-age=3600). */
   siteMetrics: () => request<SiteMetrics>('/public/site-metrics'),
   og: (code: string, kind: 'share' | 'opportunity' | 'reel' = 'share') => request<OgMeta>(`/public/og/${encodeURIComponent(code)}?kind=${kind}`),

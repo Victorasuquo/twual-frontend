@@ -10,6 +10,8 @@ export type ReelOpportunity = { id: string; title: string; share_code?: string |
 export type ReelStats = { views: number; watchers_now: number }
 export type Reel = {
   id: string; share_code: string; provider: ReelProvider; provider_video_id: string;
+  /** True on a logged-out shared-link preview: video id, embed and source link are withheld. */
+  requires_sign_in?: boolean;
   /** YouTube: https://www.youtube-nocookie.com/embed/{id}. Instagram: null (render a poster card that opens source_url). */
   embed_url: string | null; source_url: string; thumbnail_url: string | null; orientation: ReelOrientation;
   title: string; caption: string | null; tags: string[]; organisation: ReelOrganisation | null; opportunity: ReelOpportunity | null; stats: ReelStats;

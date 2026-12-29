@@ -104,7 +104,23 @@ export function SharedReelPage({ code }: { code: string }) {
   if (state === 'loading') return <main className="public-page public-dark"><section className="public-state" aria-busy="true"><p className="runner-status">Loading reel…</p></section></main>
   if (state === 'missing') return <PublicState title="This reel is no longer here." body="It may have been removed by its organisation." action={<a className="button button-accent" href="/reels">Watch more reels ↗</a>} />
   if (state === 'error' || !reel) return <PublicState title="We could not load this reel." body={error} action={<button className="button button-dark" onClick={() => void load()}>Try again</button>} />
+  if (reel.requires_sign_in) return <ReelSignInGate next={`/r/${code}`} reel={reel} />
   return <ReelPlayer reel={reel} standalone />
+}
+
+/** Reels are for signed-in Runners: logged out, show what the reel is and ask them to join. */
+export function ReelSignInGate({ next, reel }: { next: string; reel?: Reel }) {
+  const target = encodeURIComponent(next)
+  return <main className="reel-gate" style={reel?.thumbnail_url ? { ['--reel-poster' as string]: `url("${reel.thumbnail_url.replace(/"/g, '%22')}")` } : undefined}>
+    <div className="reel-gate-poster" aria-hidden="true" />
+    <a className="reel-gate-home wordmark" href="/" aria-label="Twual home"><span className="mark">t</span> twual</a>
+    <section className="reel-gate-card" aria-labelledby="reel-gate-title">
+      <p className="kicker">TWUAL REELS</p>
+      {reel ? <><p className="reel-gate-org">{reel.organisation?.name || 'Twual'}{reel.organisation?.verified ? ' ✓' : ''}</p><h1 id="reel-gate-title">{reel.title}</h1></> : <h1 id="reel-gate-title">Short stories from the people behind the opportunities.</h1>}
+      <p className="reel-gate-copy">Reels are for Twual Runners. Create a free account to watch, swipe through more, and open the opportunity behind each one.</p>
+      <div className="reel-gate-actions"><a className="button button-accent" href={`/app?mode=signup&next=${target}`}>Create a free account ↗</a><a className="button reel-gate-signin" href={`/app?mode=signin&next=${target}`}>Sign in</a></div>
+    </section>
+  </main>
 }
 
 export function ShareLinkResolver({ code }: { code: string }) {
