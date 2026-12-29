@@ -29,7 +29,7 @@ export function AuthScreen({ initialMode = 'signin', next = '/app', onAuthentica
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
       if (mode === 'forgot') { await runnerApi.requestPasswordReset(email); setNotice('If an account exists for that email, a reset link is on its way. It expires in an hour.'); return }
-      const tokens = mode === 'signin' ? await runnerApi.login({ email, password }) : await runnerApi.register({ email, full_name: fullName, password, accept_terms: true })
+      const tokens = mode === 'signin' ? await runnerApi.login({ email, password }) : await runnerApi.register({ email, full_name: fullName, password, accept_terms: terms })
       session.set({ access_token: tokens.access_token, refresh_token: tokens.refresh_token })
       if (destination.startsWith('/app') && destination.split('?')[0] === window.location.pathname) onAuthenticated?.()
       else navigate(destination, true)
