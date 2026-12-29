@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { ApiError, twualApi } from './lib/api'
 import { reelsApi, type Reel } from './lib/api/reels'
-import { errorMessage, setPageMeta } from './lib/api/runner'
+import { errorMessage, openOpportunityPath, setPageMeta } from './lib/api/runner'
 import { navigate } from './lib/router'
 import { session } from './lib/session'
 import { ShareButton } from './share'
@@ -133,7 +133,7 @@ export function ReelPlayer({ reel, active = true, mounted = true, soundOn, onSou
   const sound = soundOn ?? localSound; const enableSound = onSoundOn ?? (() => setLocalSound(true))
   const signedIn = Boolean(session.access())
   const opportunity = reel.opportunity; const org = reel.organisation
-  const openOpportunity = () => { if (!opportunity) return; navigate(signedIn ? `/app?open=${encodeURIComponent(opportunity.id)}` : `/o/${encodeURIComponent(opportunity.share_code)}`) }
+  const openOpportunity = () => { if (!opportunity) return; navigate(openOpportunityPath(opportunity.id, signedIn)) }
   const lock = async () => {
     if (!opportunity) return
     if (!signedIn) return navigate(`/app?mode=signup&next=${encodeURIComponent(`/r/${reel.share_code}`)}`)

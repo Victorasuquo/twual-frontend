@@ -66,7 +66,8 @@ export type TaxonomyCategory = { slug: string; label: string }
 export const FALLBACK_CATEGORIES: TaxonomyCategory[] = ['Scholarship', 'Fellowship', 'Job', 'Internship', 'Graduate Programme', 'Grant', 'Accelerator', 'Competition', 'Hackathon', 'Training', 'Research', 'Conference', 'Volunteering', 'Exchange', 'Funding'].map(label => ({ slug: label.toLowerCase().replaceAll(' ', '-'), label }))
 
 // Public profile (C)
-export type PublicOpportunity = Opportunity & { share_code: string }
+/** Logged-out profile cards are teasers: no application details or share code. */
+export type PublicOpportunity = Pick<Opportunity, 'id' | 'title' | 'category' | 'location' | 'deadline' | 'summary'> & { locked: true }
 export type PublicOrg = Omit<Org, 'role' | 'contact_email' | 'status'> & { contact_email?: string | null; opportunities: PublicOpportunity[]; reels: Reel[] }
 
 const json = (body: unknown) => JSON.stringify(body)

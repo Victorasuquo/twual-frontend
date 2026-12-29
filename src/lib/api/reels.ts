@@ -6,7 +6,7 @@ export type ReelProvider = 'youtube' | 'instagram'
 export type ReelOrientation = 'portrait' | 'landscape'
 export type ReelStatus = 'pending' | 'published' | 'rejected'
 export type ReelOrganisation = { id: string; name: string; slug: string | null; logo_url: string | null; verified: boolean }
-export type ReelOpportunity = { id: string; title: string; share_code: string; deadline: string | null; category: string }
+export type ReelOpportunity = { id: string; title: string; share_code?: string | null; deadline: string | null; category: string }
 export type ReelStats = { views: number; watchers_now: number }
 export type Reel = {
   id: string; share_code: string; provider: ReelProvider; provider_video_id: string;

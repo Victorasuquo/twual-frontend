@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from 'react'
 import { ApiError } from './lib/api'
 import { orgTypeLabel, orgsApi, type OrgSocialKey, type PublicOrg } from './lib/api/orgs'
+import { openOpportunityPath } from './lib/api/runner'
 import { session } from './lib/session'
 import './styles/orgs.css'
 
@@ -60,7 +61,7 @@ export function OrgProfilePage({ slug }: { slug: string }) {
       <div className="orgp-body">
         <aside className="orgp-about">{org.description ? <><h2>About</h2>{org.description.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</> : <p className="orgp-muted">{org.name} hasn't added a description yet.</p>}{socials.length > 0 && <ul className="orgp-socials" aria-label="Social links">{socials.map(([label, url]) => <li key={label}><a href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>)}</ul>}</aside>
         <div className="orgp-content">
-          <section aria-labelledby="orgp-open"><div className="orgp-section-head"><h2 id="orgp-open">Open opportunities</h2><span>{org.opportunities.length}</span></div>{org.opportunities.length ? <ul className="orgp-ops">{org.opportunities.map(op => <li key={op.id}><a href={`/o/${op.share_code}`} className="orgp-op"><span className="orgp-op-cat">{op.category}</span><h3>{op.title}</h3><p>{op.summary}</p><span className="orgp-op-foot"><span>{op.location}</span><span className="orgp-op-deadline">{fmtDeadline(op.deadline)}</span></span></a></li>)}</ul> : <p className="orgp-empty">No open opportunities right now. Check back soon.</p>}</section>
+          <section aria-labelledby="orgp-open"><div className="orgp-section-head"><h2 id="orgp-open">Open opportunities</h2><span>{org.opportunities.length}</span></div>{org.opportunities.length ? <ul className="orgp-ops">{org.opportunities.map(op => <li key={op.id}><a href={openOpportunityPath(op.id, Boolean(session.access()))} className="orgp-op"><span className="orgp-op-cat">{op.category}</span><h3>{op.title}</h3><p>{op.summary}</p><span className="orgp-op-foot"><span>{op.location}</span><span className="orgp-op-deadline">{fmtDeadline(op.deadline)}</span></span></a></li>)}</ul> : <p className="orgp-empty">No open opportunities right now. Check back soon.</p>}</section>
           {org.reels.length > 0 && <section aria-labelledby="orgp-reels"><div className="orgp-section-head"><h2 id="orgp-reels">Reels</h2><span>{org.reels.length}</span></div><ul className="orgp-reels">{org.reels.map(reel => <li key={reel.id}><a href={`/r/${reel.share_code}`} className="orgp-reel"><span className="orgp-reel-thumb">{reel.thumbnail_url ? <img src={reel.thumbnail_url} alt="" loading="lazy" /> : <span className="orgp-reel-ig" aria-hidden="true">{reel.provider === 'instagram' ? 'Instagram' : 'Video'}</span>}<span className="orgp-play" aria-hidden="true">▶</span></span><span className="orgp-reel-title">{reel.title}</span></a></li>)}</ul></section>}
         </div>
       </div>

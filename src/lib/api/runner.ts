@@ -38,6 +38,12 @@ export const runnerApi = {
 }
 
 /** Only same-site relative paths are allowed as post-auth redirects (no //host, no schemes). */
+/** Opening a full opportunity counts against the daily quota, so it always happens in the app. */
+export function openOpportunityPath(id: string, signedIn: boolean): string {
+  const inApp = `/app?open=${encodeURIComponent(id)}`
+  return signedIn ? inApp : `/app?mode=signup&next=${encodeURIComponent(inApp)}`
+}
+
 export function safeRedirect(value: string | null | undefined, fallback = '/app'): string {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\') || /[\r\n]/.test(value)) return fallback
   return value

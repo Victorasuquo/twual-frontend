@@ -26,10 +26,12 @@ export function AuthScreen({ initialMode = 'signin', next = '/app', onAuthentica
   useEffect(() => { setPageMeta(mode === 'signup' ? 'Create your free account · Twual' : mode === 'forgot' ? 'Reset your password · Twual' : 'Sign in · Twual', 'Sign in to Twual to see opportunities matched to you.') }, [mode])
   const switchTo = (value: Mode) => { setMode(value); setError(''); setNotice('') }
   const submit = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    event.preventDefault(); setError(''); setNotice('')
+    if (mode === 'signup' && !terms) { setError('Please agree to the Terms and Privacy Policy to continue.'); return }
+    setBusy(true)
     try {
       if (mode === 'forgot') { await runnerApi.requestPasswordReset(email); setNotice('If an account exists for that email, a reset link is on its way. It expires in an hour.'); return }
-      const tokens = mode === 'signin' ? await runnerApi.login({ email, password }) : await runnerApi.register({ email, full_name: fullName, password, accept_terms: terms })
+      const tokens = mode === 'signin' ? await runnerApi.login({ email, password }) : await runnerApi.register({ email, full_name: fullName, password, accept_terms: true })
       session.set({ access_token: tokens.access_token, refresh_token: tokens.refresh_token })
       if (destination.startsWith('/app') && destination.split('?')[0] === window.location.pathname) onAuthenticated?.()
       else navigate(destination, true)
