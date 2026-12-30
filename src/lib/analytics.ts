@@ -35,6 +35,7 @@ function load() {
 
 export function setConsent(value: Consent) {
   try { localStorage.setItem(KEY, value) } catch { /* private mode: the choice lasts this visit */ }
+  window.dispatchEvent(new Event('twual:consent-chosen'))
   if (!ANALYTICS_ID) return
   if (value === 'granted') { load(); trackPage(window.location.pathname) }
   else window[`ga-disable-${ANALYTICS_ID}`] = true

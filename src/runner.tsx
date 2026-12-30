@@ -12,6 +12,7 @@ import { BillingPanel, BillingResult } from './billing'
 import { NotificationBell } from './notifications'
 import { ShareButton } from './share'
 import { TrackerView, TrailTimeline, type TrackerFocus } from './tracker'
+import { lagosDay, openUpgrade, UpgradeHost, UpgradePanel } from './upgrade'
 import './styles/runner.css'
 
 const moveStatuses = ['planned', 'started', 'submitted', 'landed', 'withdrawn']
@@ -62,15 +63,27 @@ class RunnerErrorBoundary extends Component<{ children: ReactNode }, { failed: b
 function QuotaMeter({ quota }: { quota: Quota | null }) {
   if (!quota || quota.plan !== 'free' || !quota.limit) return null
   const used = Math.min(quota.used, quota.limit); const left = quota.remaining ?? Math.max(0, quota.limit - used)
-  return <div className={`quota-meter ${left === 0 ? 'quota-empty' : ''}`} role="status"><div><strong>{used} of {quota.limit} today</strong><span>{left === 0 ? 'Fresh opportunities unlock at midnight.' : `${left} more to open · resets at midnight`}</span></div><div className="quota-bar" aria-hidden="true"><i style={{ width: `${(used / quota.limit) * 100}%` }} /></div>{left === 0 && <a className="button button-small button-accent" href="/app/billing">Go Pro · {PRO_PRICE}</a>}</div>
+  return <div className={`quota-meter ${left === 0 ? 'quota-empty' : ''}`} role="status"><div><strong>{used} of {quota.limit} today</strong><span>{left === 0 ? 'Fresh opportunities unlock at midnight.' : `${left} more to open · resets at midnight`}</span></div><div className="quota-bar" aria-hidden="true"><i style={{ width: `${(used / quota.limit) * 100}%` }} /></div>{left === 0 && <button type="button" className="button button-small button-accent" onClick={() => openUpgrade('limit')}>Go Pro · {PRO_PRICE}</button>}</div>
 }
 
-function UpsellNote({ text = 'You have opened today\'s 5 free opportunities.' }: { text?: string }) { return <p className="upsell-note" role="status">{text} <a href="/app/billing">Unlock unlimited with Pro, {PRO_PRICE} ↗</a></p> }
+function UpsellNote({ text = 'You have opened today\'s 5 free opportunities.' }: { text?: string }) { return <p className="upsell-note" role="status">{text} <button type="button" className="text-link" onClick={() => openUpgrade('limit')}>Unlock unlimited with Pro, {PRO_PRICE} ↗</button></p> }
 
 function TeaserCard({ teaser }: { teaser: LineTeaser }) {
-  return <article className="line-card teaser-card" aria-label={`Locked ${teaser.category} opportunity`}>
+  // Scrolling onto a locked card means today's 5 are used: offer Pro, once per Lagos day.
+  const card = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const node = card.current; if (!node || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      observer.disconnect(); const key = 'twual.upgrade.limitShown'
+      try { if (localStorage.getItem(key) === lagosDay()) return; localStorage.setItem(key, lagosDay()) } catch { return }
+      openUpgrade('limit')
+    }, { threshold: 0.6 })
+    observer.observe(node); return () => observer.disconnect()
+  }, [])
+  return <article ref={card} className="line-card teaser-card" data-teaser={teaser.id} aria-label={`Locked ${teaser.category} opportunity`}>
     <div className="teaser-blur" aria-hidden="true"><div className="line-card-media"><span>{teaser.category}</span><strong>{initials(teaser.title_hint)}</strong></div><div className="teaser-lines"><i /><i /><i /></div></div>
-    <div className="teaser-body"><div className="line-card-source">{teaser.organisation?.logo_url ? <img className="source-avatar" src={teaser.organisation.logo_url} alt="" /> : <span className="source-avatar">{initials(teaser.organisation?.name || 'Twual')}</span>}<span><strong>{teaser.organisation?.name || 'A Twual Source'}</strong><small>{teaser.category} · {teaser.location}</small></span><span className="deadline">{deadlineLabel(teaser.deadline)}</span></div><h2>{teaser.title_hint}</h2><p>You have opened today's free picks. This one is waiting.</p><a className="button button-accent" href="/app/billing">Unlock unlimited with Pro, {PRO_PRICE} ↗</a><small>Or come back after midnight: 5 more open free every day.</small></div>
+    <div className="teaser-body"><div className="line-card-source">{teaser.organisation?.logo_url ? <img className="source-avatar" src={teaser.organisation.logo_url} alt="" /> : <span className="source-avatar">{initials(teaser.organisation?.name || 'Twual')}</span>}<span><strong>{teaser.organisation?.name || 'A Twual Source'}</strong><small>{teaser.category} · {teaser.location}</small></span><span className="deadline">{deadlineLabel(teaser.deadline)}</span></div><h2>{teaser.title_hint}</h2><p>You have opened today's free picks. This one is waiting.</p><button type="button" className="button button-accent" onClick={() => openUpgrade('limit')}>Unlock unlimited with Pro, {PRO_PRICE} ↗</button><small>Or come back after midnight: 5 more open free every day.</small></div>
   </article>
 }
 
@@ -128,7 +141,7 @@ function OpportunityDetails({ id, onClose, onMove, onChanged, onQuota }: { id: s
   const [item, setItem] = useState<Opportunity | null>(null); const [eligibility, setEligibility] = useState<{ matched: string[]; missing: string[] } | null>(null); const [state, setState] = useState<'loading' | 'ready' | 'quota' | 'error'>('loading'); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
   useEffect(() => {
     let active = true
-    twualApi.getOpportunity('', id).then(next => { if (!active) return; setItem(next); setState('ready'); twualApi.getEligibility('', id).then(result => active && setEligibility(result)).catch(noop) }).catch(reason => { if (!active) return; if (isQuotaError(reason)) { setState('quota'); onQuota() } else { setError(reason instanceof ApiError && reason.status === 404 ? 'This opportunity is no longer open.' : errorMessage(reason, 'Could not load this opportunity')); setState('error') } })
+    twualApi.getOpportunity('', id).then(next => { if (!active) return; setItem(next); setState('ready'); twualApi.getEligibility('', id).then(result => active && setEligibility(result)).catch(noop) }).catch(reason => { if (!active) return; if (isQuotaError(reason)) { onClose(); onQuota() } else { setError(reason instanceof ApiError && reason.status === 404 ? 'This opportunity is no longer open.' : errorMessage(reason, 'Could not load this opportunity')); setState('error') } })
     return () => { active = false }
   }, [id])
   const toggleLock = async () => { if (!item) return; setBusy(true); try { if (item.is_locked) await twualApi.unlock('', item.id); else await twualApi.lock('', item.id); const next = { ...item, is_locked: !item.is_locked }; setItem(next); onChanged(next) } catch (reason) { setError(errorMessage(reason, 'Could not update your Locker')) } finally { setBusy(false) } }
@@ -202,11 +215,13 @@ function OnboardingWizard({ state, me, taxonomy, onComplete, onSignOut }: { stat
     setBusy(true); setError('')
     try { if (body) await twualApi.updateOnboarding('', body as Parameters<typeof twualApi.updateOnboarding>[1]); if (nextStep !== undefined) setStep(nextStep); else onComplete() } catch (reason) { setError(errorMessage(reason, 'Could not save your profile')) } finally { setBusy(false) }
   }
-  const submit = (event: FormEvent) => { event.preventDefault(); if (step === 1 && !profile.interests.length) return setError('Choose at least one thing you would move for.'); void save(step < 3 ? step + 1 : undefined) }
+  const submit = (event: FormEvent) => { event.preventDefault(); if (step === 1 && !profile.interests.length) return setError('Choose at least one thing you would move for.'); void save(step + 1) }
+  // Already Pro (paid on another device, or an admin grant): skip the plan step.
+  useEffect(() => { if (step === 4) void runnerApi.quota().then(quota => { if (quota.plan === 'pro') onComplete() }).catch(noop) }, [step])
   const needle = tagSearch.trim().toLowerCase()
   const fields = taxonomy.interest_fields.map(field => ({ ...field, tags: field.tags.filter(tag => !needle || tag.label.toLowerCase().includes(needle) || field.label.toLowerCase().includes(needle)) })).filter(field => field.tags.length)
-  const percent = Math.round(((step + 1) / 4) * 100)
-  return <main className="onboarding-shell"><header className="onboarding-top"><a className="wordmark" href="/"><span className="mark">t</span> twual</a><button className="quiet-button" onClick={onSignOut}>Sign out</button></header><section className="onboarding-card"><div className="onboarding-progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Onboarding progress"><span>RUNNER ONBOARDING · STEP {step + 1} OF 4</span><strong>{percent}%</strong><div><i style={{ width: `${percent}%` }} /></div></div><form onSubmit={submit}>
+  const percent = Math.round(((step + 1) / 5) * 100)
+  return <main className="onboarding-shell"><header className="onboarding-top"><a className="wordmark" href="/"><span className="mark">t</span> twual</a><button className="quiet-button" onClick={onSignOut}>Sign out</button></header><section className="onboarding-card"><div className="onboarding-progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Onboarding progress"><span>RUNNER ONBOARDING · STEP {step + 1} OF 5</span><strong>{percent}%</strong><div><i style={{ width: `${percent}%` }} /></div></div><form onSubmit={submit}>
     {step === 0 && <div className="onboarding-step"><p className="kicker">01 · START WITH YOU</p><h1>Build a Line that<br /><em>knows your direction.</em></h1><p className="onboarding-lead">A little context helps Twual filter the noise. You can edit this any time.</p>
       <NationalitySelect value={profile.nationality} onChange={nationality => setProfile(current => ({ ...current, nationality }))} taxonomy={taxonomy} />
       <fieldset className="location-field"><legend>Where are you based?</legend><LocationPicker value={profile.location} onChange={location => setProfile(current => ({ ...current, location }))} taxonomy={taxonomy} fallbackCountry={nationalityCountry(profile.nationality, taxonomy)} /></fieldset>
@@ -218,7 +233,8 @@ function OnboardingWizard({ state, me, taxonomy, onComplete, onSignOut }: { stat
       <fieldset className="chip-field"><legend>Skills</legend><div className="chip-row">{profile.skills.map(skill => <button type="button" className="chip selected" key={skill} onClick={() => setProfile(current => ({ ...current, skills: current.skills.filter(value => value !== skill) }))} aria-label={`Remove ${skill}`}>{skill}<span aria-hidden="true">×</span></button>)}</div><input value={skillInput} onChange={event => { if (event.target.value.includes(',')) addSkill(event.target.value); else setSkillInput(event.target.value) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addSkill(skillInput) } }} onBlur={() => addSkill(skillInput)} placeholder="Type a skill and press Enter, e.g. Python" aria-label="Add a skill" maxLength={60} /></fieldset></div>}
     {step === 2 && <div className="onboarding-step"><p className="kicker">03 · YOUR CONSTRAINTS</p><h1>Make the fit<br /><em>more honest.</em></h1><p className="onboarding-lead">These preferences help us explain relevance. They never reduce your access to opportunities.</p><label>Preferred locations<input value={String(constraints.preferred_locations || '')} onChange={event => setConstraints({ ...constraints, preferred_locations: event.target.value })} placeholder="e.g. Nigeria, remote, Africa" maxLength={200} /></label><label className="check-row"><input type="checkbox" checked={Boolean(constraints.open_to_relocation)} onChange={event => setConstraints({ ...constraints, open_to_relocation: event.target.checked })} /><span>I am open to relocation</span></label><label className="check-row"><input type="checkbox" checked={Boolean(constraints.needs_funding)} onChange={event => setConstraints({ ...constraints, needs_funding: event.target.checked })} /><span>Funding or a stipend is important to me</span></label><label>Accessibility needs<textarea rows={3} maxLength={1000} value={String(constraints.accessibility_needs || '')} onChange={event => setConstraints({ ...constraints, accessibility_needs: event.target.value })} placeholder="Anything you want Twual to consider?" /></label></div>}
     {step === 3 && <div className="onboarding-step"><p className="kicker">04 · OPTIONAL CV</p><h1>Bring your CV,<br /><em>or start fresh.</em></h1><p className="onboarding-lead">Upload a PDF or DOCX and Twual will suggest skills, interests and your stage. Nothing is added until you confirm it. Your CV is stored privately and never shared with Sources.</p><CvStep taxonomy={taxonomy} resume={state.latest_resume} onApplied={next => setProfile(current => ({ ...current, skills: next.skills, interests: next.interests, career_stage: next.career_stage || current.career_stage, education_level: next.education_level || current.education_level }))} /></div>}
-    {error && <p className="form-error" role="alert">{error}</p>}<div className="onboarding-actions">{step > 0 && <button type="button" className="button button-outline" onClick={() => setStep(step - 1)} disabled={busy}>Back</button>}<button className="button button-dark" disabled={busy || (step === 0 && (!profile.career_stage || !profile.location)) || (step === 1 && !profile.interests.length)}>{busy ? 'Saving…' : step === 3 ? 'Open my Line ↗' : 'Continue ↗'}</button></div>
+    {step === 4 && <div className="onboarding-step onboarding-plan"><UpgradePanel reason="welcome" signedIn onSkip={onComplete} titleId="onboarding-plan-title" /><button type="button" className="quiet-button onboarding-back" onClick={() => setStep(3)}>← Back to CV</button></div>}
+    {step < 4 && error && <p className="form-error" role="alert">{error}</p>}{step < 4 && <div className="onboarding-actions">{step > 0 && <button type="button" className="button button-outline" onClick={() => setStep(step - 1)} disabled={busy}>Back</button>}<button className="button button-dark" disabled={busy || (step === 0 && (!profile.career_stage || !profile.location)) || (step === 1 && !profile.interests.length)}>{busy ? 'Saving…' : 'Continue ↗'}</button></div>}
   </form></section><p className="onboarding-foot">Your profile is private to you. Twual uses it to explain your Line, not to sell access to it.</p></main>
 }
 
@@ -287,6 +303,7 @@ function RunnerApp() {
   }, [nextOffset, loadLine])
 
   const refreshQuota = () => { void runnerApi.quota().then(setQuota).catch(noop) }
+  const hitLimit = () => { refreshQuota(); openUpgrade('limit') } // a 402: the Runner just tried to open more than today's 5
   const patchItem = (id: string, patch: Partial<Opportunity>) => {
     if (patch.status === 'hidden') { setItems(current => current.filter(item => item.id !== id)); return }
     setItems(current => current.map(item => item.id === id && !isTeaser(item) ? { ...item, ...patch } : item))
@@ -316,16 +333,17 @@ function RunnerApp() {
         <QuotaMeter quota={quota} />
         <div className="line-toolbar"><div className="line-filters" role="group" aria-label="Opportunity categories">{[{ slug: 'all', label: 'All' }, ...(taxonomy?.categories || [])].map(item => <button key={item.slug} className={category.toLowerCase() === item.slug || category.toLowerCase() === item.label.toLowerCase() ? 'line-filter active' : 'line-filter'} aria-pressed={category === item.slug} onClick={() => setCategory(item.slug)}>{item.label}</button>)}</div><div className="line-controls"><label>Sort<select value={sort} onChange={event => setSort(event.target.value)}><option value="best_fit">Best fit</option><option value="closing_soon">Closing soon</option><option value="least_effort">Least effort</option></select></label><label className="toggle-label"><input type="checkbox" checked={lockedOnly} onChange={event => setLockedOnly(event.target.checked)} /> Locked only</label></div></div>
         {lineError && <p className="form-error" role="alert">{lineError} <button className="text-link" onClick={() => void loadLine(0)}>Try again</button></p>}
-        {!items.length && !loading && !lineError ? <div className="runner-empty rich-empty"><span className="empty-orbit">t</span><h2>Your Line is quiet for now.</h2><p>Try another category or search. New verified opportunities appear here as Sources publish them.</p>{category !== 'all' && <button className="button button-dark" onClick={() => setCategory('all')}>Show all categories</button>}</div> : <div className="line-feed">{items.map(item => isTeaser(item) ? <TeaserCard key={item.id} teaser={item} /> : <OpportunityCard key={item.id} opportunity={item} onChanged={patch => patchItem(item.id, patch)} onMove={openMove} onOpen={setDetailId} onQuota={refreshQuota} />)}</div>}
+        {!items.length && !loading && !lineError ? <div className="runner-empty rich-empty"><span className="empty-orbit">t</span><h2>Your Line is quiet for now.</h2><p>Try another category or search. New verified opportunities appear here as Sources publish them.</p>{category !== 'all' && <button className="button button-dark" onClick={() => setCategory('all')}>Show all categories</button>}</div> : <div className="line-feed">{items.map(item => isTeaser(item) ? <TeaserCard key={item.id} teaser={item} /> : <OpportunityCard key={item.id} opportunity={item} onChanged={patch => patchItem(item.id, patch)} onMove={openMove} onOpen={setDetailId} onQuota={hitLimit} />)}</div>}
         <div className="line-after" ref={sentinel}>{nextOffset !== null ? <button className="button button-outline" onClick={() => void loadLine(nextOffset)} disabled={loading}>{loading ? 'Loading…' : 'Load more ↗'}</button> : items.length > 0 && <span>You are caught up.</span>}{loading && !items.length && <span className="runner-status" aria-busy="true">Loading your Line…</span>}</div>
       </>}
-      {view === 'tracker' && <TrackerView key={trackerFocus || 'tracker'} data={tracker} error={trackerError} focus={trackerFocus} onReload={loadTracker} setData={change => setTracker(current => current ? change(current) : current)} onOpenListing={setDetailId} onQuota={refreshQuota} />}
+      {view === 'tracker' && <TrackerView key={trackerFocus || 'tracker'} data={tracker} error={trackerError} focus={trackerFocus} onReload={loadTracker} setData={change => setTracker(current => current ? change(current) : current)} onOpenListing={setDetailId} onQuota={hitLimit} />}
       {view === 'profile' && <ProfileView onChanged={() => void loadBase()} />}
       {view === 'settings' && <SettingsView me={me} onboarding={onboarding} labels={labels} onSignOut={() => void signOut()} onPasswordChanged={() => void loadBase()} />}
       {view === 'billing' && <BillingPanel token="" onBack={() => navigate('/app')} />}
     </section>
-    {moveTarget && <MovePanel opportunityId={moveTarget.id} title={moveTarget.title} current={trackerMove(moveTarget.id)} onClose={() => setMoveTarget(null)} onSaved={savedMove} onQuota={refreshQuota} />}
-    {detailId && <OpportunityDetails id={detailId} onClose={closeDetail} onMove={item => { closeDetail(); openMove(item) }} onChanged={item => patchItem(item.id, { is_locked: item.is_locked })} onQuota={refreshQuota} />}
+    {moveTarget && <MovePanel opportunityId={moveTarget.id} title={moveTarget.title} current={trackerMove(moveTarget.id)} onClose={() => setMoveTarget(null)} onSaved={savedMove} onQuota={hitLimit} />}
+    <UpgradeHost />
+    {detailId && <OpportunityDetails id={detailId} onClose={closeDetail} onMove={item => { closeDetail(); openMove(item) }} onChanged={item => patchItem(item.id, { is_locked: item.is_locked })} onQuota={hitLimit} />}
   </main>
 }
 

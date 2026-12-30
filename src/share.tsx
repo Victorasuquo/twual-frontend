@@ -9,6 +9,8 @@ import { shareApi, type ShareChannel, type ShareTargetType } from './lib/api/sha
 import { navigate } from './lib/router'
 import { session } from './lib/session'
 import { ReelPlayer } from './reels'
+import { billingApi } from './lib/api/billing'
+import { UpgradeSheet } from './upgrade'
 import './styles/share.css'
 
 const prefersNativeShare = () => typeof navigator.share === 'function' && window.matchMedia?.('(pointer: coarse)').matches
@@ -92,8 +94,8 @@ export function SharedOpportunityPage({ code }: { code: string }) {
     {eligibility && <section className="public-section"><h2>Who can apply</h2><p>{eligibility}</p></section>}
     <div className="public-actions"><a className="button button-accent" href={item.application_url} target="_blank" rel="noopener noreferrer">Apply on official site ↗</a><button className="button button-dark" onClick={() => void save()} disabled={busy}>{busy ? 'Saving…' : 'Save to your Locker'}</button><ShareButton targetType="opportunity" targetId={item.id} title={item.title} fallbackPath={`/o/${code}`} /></div>
     {saved && <p className="public-note" role="status">{saved}</p>}
-    <a className="text-link public-more" href={more}>See more opportunities like this ↗</a>
     <p className="public-pledge">No listing on Twual should ever ask you to pay to apply. <a href="/trust">How we verify ↗</a></p>
+    <MoreLikeThis category={item.category} more={more} />
   </article></main>
 }
 
@@ -138,4 +140,26 @@ export function ShareLinkResolver({ code }: { code: string }) {
   if (state === 'missing') return <PublicState title="This link has expired." body="What it pointed to is no longer public on Twual." action={<a className="button button-accent" href="/">Go to Twual ↗</a>} />
   if (state === 'error') return <PublicState title="We could not open this link." body="Check your connection and try again." action={<button className="button button-dark" onClick={() => window.location.reload()}>Try again</button>} />
   return <main className="public-page"><section className="public-state" aria-busy="true"><p className="runner-status">Opening…</p></section></main>
+}
+
+/** Below a shared opportunity: locked cards for "more like this". Reaching them opens the upgrade
+ *  popup once per page view (for visitors and free Runners; Pro Runners just get the link). */
+function MoreLikeThis({ category, more }: { category: string; more: string }) {
+  const signedIn = Boolean(session.access())
+  const [pro, setPro] = useState(false); const [open, setOpen] = useState(false)
+  const shown = useRef(false); const sentinel = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (signedIn) billingApi.getQuota('').then(quota => setPro(quota.plan === 'pro')).catch(() => undefined) }, [signedIn])
+  useEffect(() => {
+    const node = sentinel.current; if (!node || pro || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(entries => { if (!shown.current && entries.some(entry => entry.isIntersecting)) { shown.current = true; setOpen(true); observer.disconnect() } }, { threshold: 0.35 })
+    observer.observe(node); return () => observer.disconnect()
+  }, [pro])
+  if (pro) return <a className="text-link public-more" href={more}>See more opportunities like this ↗</a>
+  const label = category.toLowerCase()
+  return <section className="public-locked" aria-labelledby="public-locked-title">
+    <h2 id="public-locked-title">More {label} opportunities like this</h2>
+    <div className="public-locked-grid" ref={sentinel} aria-hidden="true">{[0, 1, 2].map(index => <div className="public-locked-card" key={index}><i /><i /><i /><i /><span>🔒 ON TWUAL</span></div>)}</div>
+    <div className="public-locked-cta"><button type="button" className="button button-dark" onClick={() => setOpen(true)}>See more like this ↗</button></div>
+    {open && <UpgradeSheet reason="shared" signedIn={signedIn} next={signedIn ? more : '/app'} onClose={() => setOpen(false)} />}
+  </section>
 }

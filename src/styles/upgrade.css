@@ -1,0 +1,57 @@
+/* Twual Pro upgrade offer: inline panel (onboarding) and popup sheet (limit, shared links). */
+.upgrade-panel { color:var(--ink); }
+.upgrade-panel .kicker { margin-bottom:14px; }
+.upgrade-panel h2 { margin:0 0 14px; font-size:clamp(32px,4.4vw,46px); line-height:.98; letter-spacing:-.06em; }
+.upgrade-panel h2 em { font-style:normal; color:var(--green); }
+.upgrade-lead { max-width:470px; margin:0 0 20px; color:var(--muted); font-size:14px; line-height:1.6; }
+.upgrade-benefits { display:grid; gap:12px; margin:0 0 22px; padding:0; list-style:none; }
+.upgrade-benefits li { display:grid; grid-template-columns:18px 1fr; gap:11px; align-items:start; color:var(--green); }
+.upgrade-benefits svg { margin-top:2px; }
+.upgrade-benefits span { color:var(--muted); font-size:13px; line-height:1.5; }
+.upgrade-benefits strong { display:block; color:var(--ink); font-size:14px; letter-spacing:-.01em; }
+.upgrade-benefits small { display:block; font-size:13px; }
+.upgrade-panel .pp-controls { margin:0 0 14px; }
+.upgrade-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px; margin:0 0 18px; }
+.upgrade-price strong { font-size:34px; letter-spacing:-.06em; }
+.upgrade-price span { color:var(--muted); font-size:13px; font-weight:700; }
+.upgrade-price small { flex-basis:100%; color:var(--green); font:500 11px/1.4 'DM Mono',monospace; letter-spacing:.02em; }
+.upgrade-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.upgrade-actions .button { flex:1 1 200px; text-align:center; }
+.upgrade-fine { margin:16px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+.upgrade-fine a { color:var(--green); font-weight:800; text-decoration:underline; }
+
+.upgrade-backdrop { position:fixed; z-index:60; inset:0; display:grid; place-items:center; padding:20px; background:rgba(14,23,18,.58); animation:upgrade-fade .2s ease both; }
+.upgrade-sheet { position:relative; width:min(100%,540px); max-height:calc(100dvh - 40px); overflow:auto; padding:34px 32px 28px; border-radius:20px; background:var(--paper); box-shadow:0 24px 80px rgba(0,0,0,.28); animation:upgrade-rise .28s cubic-bezier(.2,.8,.2,1) both; overscroll-behavior:contain; }
+.upgrade-grip { display:none; }
+.upgrade-close { position:absolute; top:14px; right:14px; width:34px; height:34px; border:1px solid var(--line); border-radius:50%; color:var(--ink); background:transparent; font-size:20px; line-height:1; }
+.upgrade-close:focus-visible { outline:3px solid var(--yellow); outline-offset:2px; }
+@keyframes upgrade-fade { from { opacity:0; } }
+@keyframes upgrade-rise { from { opacity:0; transform:translateY(24px); } }
+@media (max-width:640px) {
+  .upgrade-backdrop { place-items:end stretch; padding:0; }
+  .upgrade-sheet { width:100%; max-height:92dvh; padding:26px 20px calc(22px + env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
+  .upgrade-grip { display:block; width:42px; height:4px; margin:-12px auto 14px; border-radius:4px; background:var(--line); }
+  .upgrade-sheet h2 { font-size:30px; }
+  .upgrade-lead { margin-bottom:14px; font-size:13px; }
+  .upgrade-benefits { gap:8px; margin-bottom:16px; }
+  .upgrade-benefits small { display:none; }
+  .upgrade-price { margin-bottom:12px; } .upgrade-price strong { font-size:28px; }
+  .upgrade-actions { flex-direction:column; gap:8px; }
+  .upgrade-actions .button { flex:none; width:100%; padding:14px 18px; }
+  .upgrade-sheet .upgrade-actions { position:sticky; bottom:calc(-22px - env(safe-area-inset-bottom)); margin:0 -20px; padding:12px 20px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(rgba(243,239,229,0),var(--paper) 14px); }
+}
+@media (prefers-reduced-motion:reduce) { .upgrade-backdrop,.upgrade-sheet { animation:none; } }
+
+/* Shared opportunity: the locked "more like this" row below the article. */
+.public-locked { margin-top:34px; padding-top:24px; border-top:1px solid var(--line); }
+.public-locked h2 { margin:0 0 14px; font-size:22px; letter-spacing:-.05em; }
+.public-locked-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.public-locked-card { position:relative; min-height:150px; padding:16px; border:1px solid var(--line); border-radius:14px; background:#faf7ef; overflow:hidden; }
+.public-locked-card i { display:block; height:10px; margin:0 0 10px; border-radius:6px; background:#ddd6c6; }
+.public-locked-card i:nth-child(1) { width:40%; background:#cfdccf; } .public-locked-card i:nth-child(2) { width:90%; height:16px; } .public-locked-card i:nth-child(3) { width:70%; height:16px; } .public-locked-card i:nth-child(4) { width:55%; }
+.public-locked-card span { position:absolute; right:12px; bottom:12px; color:var(--green); font:500 10px 'DM Mono',monospace; letter-spacing:.08em; }
+.public-locked-cta { margin-top:16px; }
+@media (max-width:640px) { .public-locked-grid { grid-template-columns:1fr; } .public-locked-card:nth-child(n+2) { display:none; } }
+
+.onboarding-plan .upgrade-panel h2 { font-size:clamp(38px,5.4vw,58px); }
+.onboarding-back { margin-top:18px; }
