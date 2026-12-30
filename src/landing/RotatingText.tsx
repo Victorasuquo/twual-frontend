@@ -1,4 +1,4 @@
-// Landing "pulse" band facts rotator. Data: GET /public/site-metrics -> localStorage (refreshed at most once a day) -> bundled copy.
+// Landing "pulse" band facts rotator. Data: GET /public/site-metrics -> localStorage (refreshed at most once an hour) -> bundled copy.
 //
 // Accessibility choices:
 // - The animated line is aria-hidden. Screen readers get the full list once, as a visually hidden list, so
@@ -11,25 +11,26 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { API_URL } from '../lib/api'
 
 export const FALLBACK_LINES = [
-  '$29.2 million in funding is open for applications right now',
-  '$17.6 million in funding is open to Nigerians today',
-  '1,385 opportunities are open right now',
-  '1,220 open opportunities welcome Nigerians',
-  "933 opportunities close in January. Don't miss yours",
-  '471 funded scholarships, fellowships and research places for Nigerians',
-  '92 fully or largely sponsored programmes for Nigerians',
-  "91 funded master's and postgraduate calls are open",
-  '269 PhD positions and scholarships are waiting for applicants',
-  '559 jobs, internships and graduate roles are hiring now',
-  '178 grants, accelerators and competitions for founders and creators',
-  '420 opportunities for Nigerians come with relocation support',
-  'Opportunities in 117 countries and territories, all in one feed',
-  '653 organisations have calls open right now',
-  '1,417 new opportunities added in the last 30 days',
+  '$5B+ in funding pools, one feed',
+  '$282.0 million in funding is open for applications right now',
+  '$21.2 million in funding is open to Nigerians today',
+  '2,404 opportunities are open right now',
+  '1,464 open opportunities welcome Nigerians',
+  "1,476 opportunities close in January. Don't miss yours",
+  '552 funded scholarships, fellowships and research places for Nigerians',
+  '123 fully or largely sponsored programmes for Nigerians',
+  "138 funded master's and postgraduate calls are open",
+  '304 PhD positions and scholarships are waiting for applicants',
+  '551 jobs, internships and graduate roles are hiring now',
+  '660 grants, accelerators and competitions for founders and creators',
+  '409 opportunities for Nigerians come with relocation support',
+  'Opportunities in 132 countries and territories, all in one feed',
+  '1,524 organisations have calls open right now',
+  '2,500 new opportunities added in the last 30 days',
 ]
 
-const CACHE_KEY = 'twual.siteMetrics.v1'
-const DAY = 24 * 60 * 60 * 1000
+export const CACHE_KEY = 'twual.siteMetrics.v1'
+const MAX_AGE = 60 * 60 * 1000 // an edited Sheet line reaches returning visitors within the hour
 const INTERVAL = 3000
 const COUNT_MS = 1200
 
@@ -43,7 +44,7 @@ export function useSiteMetricLines(): string[] {
   const [lines, setLines] = useState<string[]>(() => readCache()?.lines ?? FALLBACK_LINES)
   useEffect(() => {
     const cached = readCache()
-    if (cached && Date.now() - cached.savedAt < DAY) return
+    if (cached && Date.now() - cached.savedAt < MAX_AGE) return
     const controller = new AbortController(); const timer = window.setTimeout(() => controller.abort(), 6000)
     fetch(`${API_URL}/public/site-metrics`, { signal: controller.signal, headers: { Accept: 'application/json' } })
       .then(response => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
@@ -56,8 +57,8 @@ export function useSiteMetricLines(): string[] {
 }
 
 // First numeric token: optional currency prefix, digits with optional thousands separators, optional decimals,
-// optional magnitude word that stays as text.
-const NUMBER = /([$₦£€]|USD\s?|NGN\s?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(\s+(?:million|billion|thousand|m|bn|k)\b)?/i
+// optional magnitude ("million", "bn", or a K/M/B/T suffix as in $5B) and an optional "+", which stay as text.
+const NUMBER = /([$₦£€]|USD\s?|NGN\s?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?((?:\s+(?:million|billion|thousand|trillion|m|bn|k)\b|(?:bn|[KMBT])(?![a-z]))?\+?)/i
 export type Parsed = { before: string; prefix: string; value: number; decimals: number; grouped: boolean; magnitude: string; after: string } | null
 export function parseLine(line: string): Parsed {
   const m = NUMBER.exec(line); if (!m) return null

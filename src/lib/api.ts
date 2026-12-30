@@ -178,6 +178,7 @@ export const twualApi = {
   cancelBillingSubscription: (token: string) => request<{ status: string; cancel_at_period_end: boolean }>('/billing/subscription/cancel', { method: 'POST', headers: auth(token) }),
   resumeBillingSubscription: (token: string) => request<{ status: string; cancel_at_period_end: boolean }>('/billing/subscription/resume', { method: 'POST', headers: auth(token) }),
   getAdminBillingHealth: (token: string) => request<BillingAdminHealth>('/admin/billing/health', { headers: auth(token) }),
+  refreshSiteMetrics: (token: string) => request<{ lines: string[]; fetched_at: string | null }>('/admin/site-metrics/refresh', { method: 'POST', headers: auth(token) }),
   checkAdminBillingPlans: (token: string) => request<{ ok: boolean; plans: PlanCheckRow[] }>('/admin/billing/plans/check', { method: 'POST', headers: auth(token) }),
   reconcileAdminBilling: (token: string, reference: string) => request<{ reference: string; provider?: PaymentProvider; provider_status: string; processed: boolean }>(`/admin/billing/reconcile/${encodeURIComponent(reference)}`, { method: 'POST', headers: auth(token) }),
 };
