@@ -1,7 +1,12 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import type { JSX } from 'react'
 import { matchPath, usePathname } from './lib/router'
 import { Landing } from './landing/Landing'
+import { AnalyticsConsent } from './landing/AnalyticsConsent'
+import { startAnalytics, trackPage } from './lib/analytics'
+import { applySeo } from './lib/seo'
+
+startAnalytics()
 
 // Marketing pages load with the landing bundle; the app surfaces are split so a Runner on a
 // phone downloads only the screen they opened.
@@ -60,7 +65,9 @@ function route(pathname: string): JSX.Element {
 
 function App() {
   const pathname = usePathname()
-  return <Suspense fallback={<PageLoading />}>{route(pathname)}</Suspense>
+  // The page's own effects (titles, shared-link meta) run first; this fills in the rest.
+  useEffect(() => { applySeo(pathname); const timer = window.setTimeout(() => trackPage(pathname), 300); return () => window.clearTimeout(timer) }, [pathname])
+  return <><Suspense fallback={<PageLoading />}>{route(pathname)}</Suspense><AnalyticsConsent /></>
 }
 
 export default App

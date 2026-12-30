@@ -568,3 +568,6 @@ a.button { display:inline-block; text-align:center; }
 .page-loading .mark { animation: page-loading-pulse 1.2s ease-in-out infinite; }
 @keyframes page-loading-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .page-loading .mark { animation: none; } }
+
+.consent-banner { position:fixed; left:16px; right:16px; bottom:16px; z-index:60; display:flex; gap:16px; align-items:center; justify-content:space-between; max-width:760px; margin:0 auto; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--paper); box-shadow:0 12px 34px rgba(23,34,28,.16); }.consent-banner p { margin:0; color:var(--ink); font-size:13px; line-height:1.5; }.consent-banner a { color:var(--green); }.consent-actions { display:flex; flex-shrink:0; gap:8px; }.footer-link-button { padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:600px) { .consent-banner { flex-direction:column; align-items:stretch; bottom:calc(12px + env(safe-area-inset-bottom)); }.consent-actions .button { flex:1; } }

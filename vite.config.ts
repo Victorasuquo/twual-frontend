@@ -12,9 +12,17 @@ export default defineConfig(({ command, mode }) => {
   }
   const apiOrigin = new URL(env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1').origin
   const brandGreen = '#184d38'; const paper = '#f3efe5'
+  // Search Console (Google) and Bing Webmaster (Bing, Microsoft Edge) verification tags, added only
+  // when set. Codes are checked so nothing but a plain token can reach the HTML.
+  const verification = ([['google-site-verification', env.VITE_GOOGLE_SITE_VERIFICATION], ['msvalidate.01', env.VITE_BING_SITE_VERIFICATION]] as const)
+    .map(([name, value]) => [name, (value || '').trim()] as const)
+    .filter(([name, value]) => { if (!value) return false; if (!/^[A-Za-z0-9_-]{8,128}$/.test(value)) throw new Error(`${name} verification code has unexpected characters`); return true })
+    .map(([name, value]) => `<meta name="${name}" content="${value}" />`).join('\n    ')
+  const searchVerification = { name: 'twual-search-verification', transformIndexHtml: (html: string) => html.replace('<!-- search-verification -->', verification) }
 
   return {
     plugins: [
+      searchVerification,
       react(),
       VitePWA({
         strategies: 'generateSW',
@@ -26,14 +34,14 @@ export default defineConfig(({ command, mode }) => {
           id: '/app',
           name: 'Twual',
           short_name: 'Twual',
-          description: 'Your personalised feed of scholarships, jobs, fellowships, grants and internships you can actually win.',
+          description: 'Your personalised feed of scholarships, jobs, fellowships, grants and internships from around the world, matched to you.',
           start_url: '/app',
           scope: '/',
           display: 'standalone',
           orientation: 'portrait',
           background_color: paper,
           theme_color: brandGreen,
-          lang: 'en-NG',
+          lang: 'en',
           categories: ['education', 'productivity'],
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

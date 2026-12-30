@@ -26,7 +26,7 @@ const faqs = [
   ['How do you verify opportunities?', 'We prioritise official programme pages, check application links, watch deadlines, and remove any Source that asks people to pay to apply. Nothing is published from a feed or spreadsheet without a person on our team reviewing it, unless it comes from an organisation we have already verified.'],
   ['How does Twual make money?', 'From Twual Pro subscriptions. Pro buys speed and tools. No opportunity on Twual will ever ask you to pay to apply.'],
   ['Is my CV safe?', 'Your CV is stored privately and used only to improve your Line. Organisations never get bulk access to Runner CVs. You can download or delete your data from your account at any time.'],
-  ['Do you work outside Nigeria?', 'Nigeria is our first market, starting with Uyo and the South-South. The Line already lists opportunities open to Nigerians around the world, and it will expand across Africa as local supply grows.'],
+  ['Is Twual only for Nigerians or Africans?', 'No. Twual is for anyone, anywhere. The Line lists scholarships, jobs, fellowships, grants and internships from around the world, and shows you the ones you are eligible for based on your nationality, where you live and your education.'],
 ]
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
@@ -79,7 +79,7 @@ export function Landing() {
     <SiteNav />
     <main id="main">
     <section id="top" className="hero wrap">
-      <div className="hero-copy"><p className="kicker">THE PERSONALISED OPPORTUNITY FEED FOR AFRICA</p><h1>You already qualify for something. <em>You just have not seen it yet.</em></h1><p className="hero-sub">Twual reads your story and builds a feed of scholarships, jobs, fellowships, grants and internships you can actually win.</p><div className="hero-actions"><a className="button button-accent" href={SIGNUP_URL}>See what you qualify for <span>↗</span></a><a className="text-link" href="/app?mode=signin">I have an account</a></div></div>
+      <div className="hero-copy"><p className="kicker">THE PERSONALISED OPPORTUNITY FEED, WORLDWIDE</p><h1>You already qualify for something. <em>You just have not seen it yet.</em></h1><p className="hero-sub">Twual reads your story and builds a feed of scholarships, jobs, fellowships, grants and internships you can actually win.</p><div className="hero-actions"><a className="button button-accent" href={SIGNUP_URL}>See what you qualify for <span>↗</span></a><a className="text-link" href="/app?mode=signin">I have an account</a></div></div>
       <div className="hero-art"><img src="/twual-hero.webp" width={1600} height={900} fetchPriority="high" decoding="async" alt="A student on a tropical Nigerian campus, surrounded by notes and opportunity markers." /><div className="art-label">STARTING IN UYO<br /><strong>BUILT FOR THE NEXT MOVE</strong></div><div className="art-stamp">01<br /><span>YOUR LINE</span></div></div>
     </section>
 
