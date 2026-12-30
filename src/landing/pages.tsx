@@ -18,7 +18,7 @@ function Faq({ items }: { items: [string, string][] }) {
 const pricingFaq: [string, string][] = [
   ['What counts as one of my 5 a day?', 'Each distinct opportunity you are shown on your Line counts once per day, in any category. Seeing the same one again does not count twice. Reels never count, and anyone can open a single opportunity someone shares with them. The count resets at midnight, Nigerian time.'],
   ['Are scholarships included in the free limit?', 'Yes. The 5-a-day limit covers every category, scholarships and funded education included. Pro removes the limit.'],
-  ['How do I pay?', 'Pro is ₦999 a month, or ₦11,389 a year (5% off twelve months). Where US dollar payments are on, it is $0.99 a month or $11.29 a year. You pay securely through Paystack, and Twual never sees your full card number.'],
+  ['How do I pay?', 'Pro is ₦999 a month, or ₦11,389 a year (5% off twelve months). Where US dollar payments are on, it is $0.99 a month or $11.29 a year. You pay securely through Paystack or Flutterwave, and Twual never sees your full card number.'],
   ['What is Twual Pro AI?', 'A plan we are building for $5 a month: AI CV review tailored to each opportunity, drafted essays and cover letters, an eligibility check before you apply, and interview prep. It is not on sale yet, and naira pricing comes at launch.'],
   ['Can I cancel?', 'Any time, from the billing page. You keep Pro until the end of the month or year you have paid for and are not charged again.'],
   ['Do you give refunds?', 'Yes for duplicate or mistaken charges reported within 14 days. See the Refund Policy for the details.'],

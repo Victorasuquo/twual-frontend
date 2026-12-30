@@ -42,7 +42,7 @@ const privacy: LegalDoc = {
         <li><strong>Technical data:</strong> IP address, device and browser type, and timestamps, used for security, rate limiting and fixing faults.</li>
       </ul>
       <h3>Payments</h3>
-      <p>If you subscribe to Twual Pro, payment is processed by <strong>Paystack</strong>. We receive a payment reference, the amount, the plan, the status and limited card details (such as the card type and last four digits). We never see or store your full card number or PIN.</p>
+      <p>If you subscribe to Twual Pro, payment is processed by <strong>Paystack</strong> or <strong>Flutterwave</strong> (we use one, and the other as a backup when the first is unavailable). We receive a payment reference, the amount, the plan, the status and limited card details (such as the card type and last four digits). We never see or store your full card number or PIN.</p>
       <h3>Cookies and on-device storage</h3>
       <p>We do not use advertising cookies or third-party trackers. The app uses your browser's local storage to keep you signed in (session tokens), to remember preferences, and to cache public data such as the figures shown on our home page. The installable app also stores the app's files on your device so it can open offline. Embedded YouTube players are loaded from youtube-nocookie.com; when you play a Reel, Google may set its own storage under its own policy.</p>
     </> },
@@ -85,6 +85,7 @@ const privacy: LegalDoc = {
           ['Amazon Web Services', 'Runs our servers and background jobs'],
           ['Resend', 'Sends our emails'],
           ['Paystack', 'Processes Twual Pro payments'],
+          ['Flutterwave', 'Processes Twual Pro payments (backup provider)'],
           ['Google', 'Google sign-in, if you choose it'],
           ['YouTube (Google)', 'Plays embedded Reels'],
           ['Vercel', 'Hosts the website and app files'],
@@ -151,7 +152,7 @@ const terms: LegalDoc = {
       <p><strong>Twual Pro</strong> costs <strong>₦999 per month</strong> or <strong>₦11,389 per year</strong> (where offered, <strong>$0.99 per month</strong> or <strong>$11.29 per year</strong>), or the price shown at checkout, and gives you unlimited opportunities each day, early alerts, application reminders and priority support. We may change features or prices; price changes apply from your next billing period and we will tell you at least 14 days before.</p>
     </> },
     { id: 'payments', heading: 'Payments and auto-renewal', body: <ul>
-      <li>Payments are processed by Paystack in Nigerian naira or, where offered, US dollars. By subscribing you also accept Paystack's terms.</li>
+      <li>Payments are processed by Paystack or Flutterwave in Nigerian naira or, where offered, US dollars. By subscribing you also accept the terms of the provider shown at checkout.</li>
       <li>Twual Pro <strong>renews automatically</strong> every month, or every year on the yearly plan, and your payment method is charged at the start of each period until you cancel.</li>
       <li>If a renewal payment fails, we may retry it. If it still fails, your account returns to Twual Free.</li>
       <li>Prices include any taxes we are required to charge unless stated otherwise.</li>
@@ -195,7 +196,7 @@ const refunds: LegalDoc = {
   kicker: 'REFUNDS',
   summary: 'How cancelling and refunds work for Twual Pro.',
   sections: [
-    { id: 'plan', heading: 'Monthly or yearly', body: <p>Twual Pro is billed in advance through Paystack, either monthly (₦999, or $0.99 where offered) or yearly (₦11,389, or $11.29 where offered), or at the price shown at checkout, and renews automatically until you cancel.</p> },
+    { id: 'plan', heading: 'Monthly or yearly', body: <p>Twual Pro is billed in advance through Paystack or Flutterwave, either monthly (₦999, or $0.99 where offered) or yearly (₦11,389, or $11.29 where offered), or at the price shown at checkout, and renews automatically until you cancel.</p> },
     { id: 'cancel', heading: 'Cancel any time', body: <p>Cancel from the billing page in your account. Your cancellation takes effect at the <strong>end of the current billing period</strong>: you keep Pro until then and you will not be charged again. We do not give partial refunds for unused days in a period.</p> },
     { id: 'eligible', heading: 'When we refund', body: <>
       <p>We will refund you in full if, within <strong>14 days</strong> of the charge, you tell us about:</p>
@@ -208,8 +209,8 @@ const refunds: LegalDoc = {
     </> },
     { id: 'request', heading: 'How to ask for a refund', body: <ol>
       <li>Email <a href="mailto:hello@twual.com?subject=Refund%20request">hello@twual.com</a> from the address on your Twual account, with the subject "Refund request".</li>
-      <li>Include the date, the amount and the Paystack reference from your receipt or the billing page.</li>
-      <li>We reply within 5 working days. Approved refunds go back to the original payment method through Paystack; your bank may take 5 to 10 working days to show it.</li>
+      <li>Include the date, the amount and the payment reference from your receipt or the billing page.</li>
+      <li>We reply within 5 working days. Approved refunds go back to the original payment method through the provider that took the payment (Paystack or Flutterwave); your bank may take 5 to 10 working days to show it.</li>
     </ol> },
     { id: 'chargebacks', heading: 'Chargebacks', body: <p>Please contact us before disputing a charge with your bank. We can usually fix billing problems faster, and a chargeback may pause your Pro access while it is investigated.</p> },
     { id: 'contact', heading: 'Contact', body: <p>{ENTITY}. Email {HELLO}.</p> },

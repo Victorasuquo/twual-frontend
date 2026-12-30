@@ -131,6 +131,6 @@ export function PricingPlans({ variant = 'page', isPro = false, busy = false, on
         <button className="button button-outline" disabled aria-disabled="true">Coming soon</button>
       </article>
     </div>
-    <p className="pp-foot">{currency === 'USD' ? 'Charged in US dollars' : 'Charged in naira'} by Paystack{interval === 'year' ? ', once a year' : ', once a month'}. Pro stays on until the period you paid for ends. No listing on Twual will ever ask you for money.</p>
+    <p className="pp-foot">{currency === 'USD' ? 'Charged in US dollars' : 'Charged in naira'} by Paystack or Flutterwave{interval === 'year' ? ', once a year' : ', once a month'}. Pro stays on until the period you paid for ends. No listing on Twual will ever ask you for money.</p>
   </div>
 }
