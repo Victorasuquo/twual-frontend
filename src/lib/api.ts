@@ -44,7 +44,10 @@ export type IngestionCandidate = { id: string; source_url: string; title: string
 export type SheetSyncConfig = { enabled: boolean; spreadsheet_id: string; source_url: string; sheet_name: string; last_synced_at: string | null };
 export type SheetSyncRun = { id: string; spreadsheet_id: string; source_url: string; sheet_name: string; status: string; total_rows: number; candidate_rows: number; rejected_rows: number; duplicate_rows: number; warning_rows: number; error_message: string | null; started_at: string; completed_at: string | null };
 export type SheetSyncRow = { id: string; run_id: string; row_number: number; sheet_record_id: string | null; dedupe_key: string; title: string; provider: string; status: string; candidate_id: string | null; image_url: string | null; normalized_data: Record<string, unknown>; validation_errors: string[]; warnings: string[] };
-export type SheetSyncRunDetail = SheetSyncRun & { rows: SheetSyncRow[] };
+export type SheetSyncRunDetail = SheetSyncRun & { rows: SheetSyncRow[]; rows_next_offset: number | null; pending_rows: number };
+/** Every list endpoint pages 20 at a time. */
+export type ApiPage<T> = { items: T[]; next_offset: number | null; total?: number | null };
+export const pageQuery = (offset = 0, extra: Record<string, string | undefined> = {}) => { const params = new URLSearchParams({ offset: String(offset), limit: '20' }); Object.entries(extra).forEach(([key, value]) => { if (value) params.set(key, value) }); return params.toString() };
 export type BillingInterval = 'month' | 'year';
 export type BillingCurrency = 'NGN' | 'USD';
 /** One price of a plan from GET /billing/plans (amounts in kobo or cents). */
@@ -136,7 +139,7 @@ export const twualApi = {
   getOpportunity: (token: string, id: string) => request<Opportunity>(`/line/${id}`, { headers: auth(token) }),
   getEligibility: (token: string, id: string) => request<{ matched: string[]; missing: string[]; requirements: Record<string, unknown> }>(`/line/${id}/eligibility`, { headers: auth(token) }),
   getMedia: (token: string, id: string) => request<OpportunityMedia[]>(`/line/${id}/media`, { headers: auth(token) }),
-  getLocker: (token: string) => request<Opportunity[]>('/locker', { headers: auth(token) }),
+  getLocker: (token: string, offset = 0) => request<ApiPage<Opportunity>>(`/locker?${pageQuery(offset)}`, { headers: auth(token) }),
   lock: (token: string, id: string) => request<{ status: string }>(`/opportunities/${id}/lock`, { method: 'POST', headers: auth(token) }),
   unlock: (token: string, id: string) => request<void>(`/opportunities/${id}/lock`, { method: 'DELETE', headers: auth(token) }),
   move: (token: string, id: string, body: { status: string; notes?: string }) => request<Move>(`/opportunities/${id}/move`, { method: 'POST', headers: auth(token), body: JSON.stringify(body) }),
@@ -153,15 +156,16 @@ export const twualApi = {
   getSources: (token: string) => request<Source[]>('/sources/mine', { headers: auth(token) }),
   createSource: (token: string, body: { name: string; organisation_type: string; website?: string }) => request<{ id: string; status: string; verification_tier: string }>('/sources/onboarding', { method: 'POST', headers: auth(token), body: JSON.stringify(body) }),
   getSource: (token: string, id: string) => request<Source & { verification_status: string }>(`/sources/${id}`, { headers: auth(token) }),
-  getSourceOpportunities: (token: string, id: string) => request<Opportunity[]>(`/sources/${id}/opportunities`, { headers: auth(token) }),
+  getSourceOpportunities: (token: string, id: string, offset = 0) => request<ApiPage<Opportunity>>(`/sources/${id}/opportunities?${pageQuery(offset)}`, { headers: auth(token) }),
   getSourceAnalytics: (token: string, id: string) => request<SourceAnalytics>(`/sources/${id}/analytics`, { headers: auth(token) }),
   createSourceOpportunity: (token: string, id: string, body: { title: string; summary: string; category: string; location: string; application_url: string; source_url: string; deadline?: string; benefits: string[]; eligibility: Record<string, unknown> }) => request<Opportunity>(`/sources/${id}/opportunities`, { method: 'POST', headers: auth(token), body: JSON.stringify(body) }),
   submitSourceOpportunity: (token: string, sourceId: string, opportunityId: string) => request<Opportunity>(`/sources/${sourceId}/opportunities/${opportunityId}/submit`, { method: 'POST', headers: auth(token) }),
-  getReviews: (token: string) => request<Opportunity[]>('/admin/reviews', { headers: auth(token) }),
-  getIngestionCandidates: (token: string) => request<IngestionCandidate[]>('/admin/ingestion/candidates', { headers: auth(token) }),
+  getReviews: (token: string, offset = 0) => request<ApiPage<Opportunity>>(`/admin/reviews?${pageQuery(offset)}`, { headers: auth(token) }),
+  getIngestionCandidates: (token: string, offset = 0) => request<ApiPage<IngestionCandidate>>(`/admin/ingestion/candidates?${pageQuery(offset)}`, { headers: auth(token) }),
   getSheetSyncConfig: (token: string) => request<SheetSyncConfig>('/admin/sheet-sync/config', { headers: auth(token) }),
   getSheetSyncRuns: (token: string) => request<SheetSyncRun[]>('/admin/sheet-sync/runs', { headers: auth(token) }),
   getSheetSyncRun: (token: string, id: string) => request<SheetSyncRunDetail>(`/admin/sheet-sync/runs/${id}`, { headers: auth(token) }),
+  getSheetSyncRunRows: (token: string, id: string, offset: number) => request<ApiPage<SheetSyncRow>>(`/admin/sheet-sync/runs/${id}/rows?${pageQuery(offset)}`, { headers: auth(token) }),
   syncOpportunitySheet: (token: string) => request<SheetSyncRunDetail>('/admin/sheet-sync/sync', { method: 'POST', headers: auth(token) }),
   publishSheetSyncRow: (token: string, rowId: string) => request<Opportunity>(`/admin/sheet-sync/rows/${rowId}/publish`, { method: 'POST', headers: auth(token) }),
   rejectSheetSyncRow: (token: string, rowId: string) => request<{ status: string }>(`/admin/sheet-sync/rows/${rowId}/reject`, { method: 'POST', headers: auth(token) }),

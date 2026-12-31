@@ -1,10 +1,11 @@
 // Public organisation profile at /orgs/:slug (workstream G). Works logged out.
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { ApiError } from './lib/api'
 import { orgTypeLabel, orgsApi, type OrgSocialKey, type PublicOrg } from './lib/api/orgs'
 import { openOpportunityPath } from './lib/api/runner'
 import { session } from './lib/session'
 import './styles/orgs.css'
+import { AutoMore } from './lib/paging'
 
 const SOCIAL_LABELS: Array<[OrgSocialKey, string]> = [['linkedin', 'LinkedIn'], ['x', 'X'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube']]
 const safeUrl = (value: string | null | undefined) => { if (!value) return null; try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.toString() : null } catch { return null } }
@@ -33,14 +34,17 @@ function Header() {
 function Footer() { return <footer className="orgp-footer"><span>© {new Date().getFullYear()} Twual</span><span><a href="/privacy">Privacy</a> · <a href="/trust">Trust</a> · <a href="/partners">For organisations</a></span></footer> }
 
 export function OrgProfilePage({ slug }: { slug: string }) {
-  const [org, setOrg] = useState<PublicOrg | null>(null); const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading'); const [error, setError] = useState(''); const [tick, setTick] = useState(0)
+  const [org, setOrg] = useState<PublicOrg | null>(null); const [loadingMore, setLoadingMore] = useState(false)
+  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading'); const [error, setError] = useState(''); const [tick, setTick] = useState(0)
   useEffect(() => { let live = true; setState('loading'); orgsApi.publicProfile(slug).then(data => { if (!live) return; setOrg(data); setState('ready') }).catch(caught => { if (!live) return; if (caught instanceof ApiError && caught.status === 404) setState('missing'); else { setError(caught instanceof Error ? caught.message : 'Could not load this profile.'); setState('error') } }); return () => { live = false } }, [slug, tick])
+  // The profile carries the first 20 opportunities; the next 20 load as the visitor scrolls.
+  const moreOpportunities = useCallback(() => { if (!org || org.opportunities_next_offset == null || loadingMore) return; setLoadingMore(true); orgsApi.publicOpportunities(slug, org.opportunities_next_offset).then(page => setOrg(current => current ? { ...current, opportunities: [...current.opportunities, ...page.items.filter(item => !current.opportunities.some(op => op.id === item.id))], opportunities_next_offset: page.next_offset } : current)).catch(() => undefined).finally(() => setLoadingMore(false)) }, [org, slug, loadingMore])
   useEffect(() => {
     const previousTitle = document.title
     if (state === 'missing') { document.title = 'Organisation not found · Twual'; return () => { document.title = previousTitle } }
     if (state !== 'ready' || !org) return
     document.title = `${org.name} · Twual`
-    const description = (org.description?.trim() || `${org.name} on Twual: ${org.opportunities.length} open ${org.opportunities.length === 1 ? 'opportunity' : 'opportunities'}${org.verified ? ' from a Verified Source' : ''}.`).slice(0, 160)
+    const description = (org.description?.trim() || `${org.name} on Twual: ${org.opportunities_total ?? org.opportunities.length} open ${(org.opportunities_total ?? org.opportunities.length) === 1 ? 'opportunity' : 'opportunities'}${org.verified ? ' from a Verified Source' : ''}.`).slice(0, 160)
     const restore = [setMeta('description', description), setMeta('og:title', `${org.name} · Twual`, true), setMeta('og:description', description, true), ...(org.banner_url || org.logo_url ? [setMeta('og:image', (org.banner_url || org.logo_url)!, true)] : [])]
     return () => { document.title = previousTitle; restore.forEach(fn => fn()) }
   }, [state, org])
@@ -61,7 +65,7 @@ export function OrgProfilePage({ slug }: { slug: string }) {
       <div className="orgp-body">
         <aside className="orgp-about">{org.description ? <><h2>About</h2>{org.description.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</> : <p className="orgp-muted">{org.name} hasn't added a description yet.</p>}{socials.length > 0 && <ul className="orgp-socials" aria-label="Social links">{socials.map(([label, url]) => <li key={label}><a href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>)}</ul>}</aside>
         <div className="orgp-content">
-          <section aria-labelledby="orgp-open"><div className="orgp-section-head"><h2 id="orgp-open">Open opportunities</h2><span>{org.opportunities.length}</span></div>{org.opportunities.length ? <ul className="orgp-ops">{org.opportunities.map(op => <li key={op.id}><a href={openOpportunityPath(op.id, Boolean(session.access()))} className="orgp-op"><span className="orgp-op-cat">{op.category}</span><h3>{op.title}</h3><p>{op.summary}</p><span className="orgp-op-foot"><span>{op.location}</span><span className="orgp-op-deadline">{fmtDeadline(op.deadline)}</span></span></a></li>)}</ul> : <p className="orgp-empty">No open opportunities right now. Check back soon.</p>}</section>
+          <section aria-labelledby="orgp-open"><div className="orgp-section-head"><h2 id="orgp-open">Open opportunities</h2><span>{org.opportunities_total ?? org.opportunities.length}</span></div>{org.opportunities.length ? <ul className="orgp-ops">{org.opportunities.map(op => <li key={op.id}><a href={openOpportunityPath(op.id, Boolean(session.access()))} className="orgp-op"><span className="orgp-op-cat">{op.category}</span><h3>{op.title}</h3><p>{op.summary}</p><span className="orgp-op-foot"><span>{op.location}</span><span className="orgp-op-deadline">{fmtDeadline(op.deadline)}</span></span></a></li>)}</ul> : <p className="orgp-empty">No open opportunities right now. Check back soon.</p>}{org.opportunities.length > 0 && <AutoMore hasMore={org.opportunities_next_offset != null} loading={loadingMore} onMore={moreOpportunities} />}</section>
           {org.reels.length > 0 && <section aria-labelledby="orgp-reels"><div className="orgp-section-head"><h2 id="orgp-reels">Reels</h2><span>{org.reels.length}</span></div><ul className="orgp-reels">{org.reels.map(reel => <li key={reel.id}><a href={`/r/${reel.share_code}`} className="orgp-reel"><span className="orgp-reel-thumb">{reel.thumbnail_url ? <img src={reel.thumbnail_url} alt="" loading="lazy" /> : <span className="orgp-reel-ig" aria-hidden="true">{reel.provider === 'instagram' ? 'Instagram' : 'Video'}</span>}<span className="orgp-play" aria-hidden="true">▶</span></span><span className="orgp-reel-title">{reel.title}</span></a></li>)}</ul></section>}
         </div>
       </div>

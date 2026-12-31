@@ -1,6 +1,6 @@
 // Organisation (Source) portal and public profile clients (workstream G).
 // Backend: app/routers/sources.py and app/routers/public.py (workstream C), reels and viewers (workstream D).
-import { auth, request, type Opportunity } from '../api'
+import { auth, pageQuery, request, type ApiPage, type Opportunity } from '../api'
 
 export type OrgType = 'university' | 'foundation' | 'company' | 'ngo' | 'government' | 'accelerator' | 'other'
 export const ORG_TYPES: Array<[OrgType, string]> = [['university', 'University'], ['foundation', 'Foundation'], ['company', 'Company'], ['ngo', 'NGO'], ['government', 'Government'], ['accelerator', 'Accelerator'], ['other', 'Other']]
@@ -38,7 +38,7 @@ export type InvitationPreview = { id: string; email: string; role: MemberRole; s
 
 export type OrgOpportunity = Opportunity & { share_code?: string; sponsored?: boolean; published_at?: string | null; created_at?: string | null; review_note?: string | null }
 export type OpportunityInput = { title: string; summary: string; category: string; location: string; application_url: string; source_url: string; deadline?: string | null; benefits: string[]; eligibility: Record<string, unknown> }
-export type SourceAnalytics = { organisation_id: string; totals: Record<string, number>; by_opportunity: Record<string, Record<string, number>>; unique_viewers?: number; by_opportunity_unique?: Record<string, number> }
+export type SourceAnalytics = { organisation_id: string; totals: Record<string, number>; by_opportunity: Record<string, Record<string, number>>; status_counts?: Record<string, number>; top?: { id: string; title: string; status: OrgOpportunity['status']; stats: Record<string, number> }[]; unique_viewers?: number; by_opportunity_unique?: Record<string, number> }
 
 // Reels (mirrors workstream D's src/lib/api/reels.ts so this module compiles on its own).
 export type ReelProvider = 'youtube' | 'instagram'
@@ -68,7 +68,7 @@ export const FALLBACK_CATEGORIES: TaxonomyCategory[] = ['Scholarship', 'Fellowsh
 // Public profile (C)
 /** Logged-out profile cards are teasers: no application details or share code. */
 export type PublicOpportunity = Pick<Opportunity, 'id' | 'title' | 'category' | 'location' | 'deadline' | 'summary'> & { locked: true }
-export type PublicOrg = Omit<Org, 'role' | 'contact_email' | 'status'> & { contact_email?: string | null; opportunities: PublicOpportunity[]; reels: Reel[] }
+export type PublicOrg = Omit<Org, 'role' | 'contact_email' | 'status'> & { contact_email?: string | null; opportunities: PublicOpportunity[]; opportunities_next_offset?: number | null; opportunities_total?: number | null; reels: Reel[] }
 
 const json = (body: unknown) => JSON.stringify(body)
 const qs = (params: Record<string, string | number | undefined | null>) => { const search = new URLSearchParams(); Object.entries(params).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') search.set(key, String(value)) }); const text = search.toString(); return text ? `?${text}` : '' }
@@ -95,7 +95,7 @@ export const orgsApi = {
   updateMember: (id: string, userId: string, role: MemberRole) => request<OrgMember[]>(`/sources/${id}/members/${userId}`, { method: 'PATCH', headers: auth(), body: json({ role }) }),
   removeMember: (id: string, userId: string) => request<void>(`/sources/${id}/members/${userId}`, { method: 'DELETE', headers: auth() }),
   acceptInvitation: (invitationId: string, token: string) => request<{ status: string; organisation_id: string }>(`/sources/invitations/${encodeURIComponent(invitationId)}/accept`, { method: 'POST', headers: auth(), body: json({ token }) }),
-  opportunities: (id: string) => request<OrgOpportunity[]>(`/sources/${id}/opportunities`, { headers: auth() }),
+  opportunities: (id: string, offset = 0, status?: string) => request<ApiPage<OrgOpportunity> & { status_counts?: Record<string, number> | null }>(`/sources/${id}/opportunities?${pageQuery(offset, { status })}`, { headers: auth() }),
   createOpportunity: (id: string, body: OpportunityInput) => request<OrgOpportunity>(`/sources/${id}/opportunities`, { method: 'POST', headers: auth(), body: json(body) }),
   updateOpportunity: (id: string, opportunityId: string, body: Partial<OpportunityInput>) => request<OrgOpportunity>(`/sources/${id}/opportunities/${opportunityId}`, { method: 'PATCH', headers: auth(), body: json(body) }),
   /** A verified org's submit publishes immediately; otherwise the post goes to pending_review. */
@@ -119,6 +119,7 @@ export const orgsApi = {
     } catch { return FALLBACK_CATEGORIES }
   },
   publicProfile: (slug: string) => request<PublicOrg>(`/public/orgs/${encodeURIComponent(slug)}`),
+  publicOpportunities: (slug: string, offset: number) => request<ApiPage<PublicOpportunity>>(`/public/orgs/${encodeURIComponent(slug)}/opportunities?${pageQuery(offset)}`),
 }
 
 /** Client-side parse of a reel URL, used only for the live preview. The server is the source of truth. */

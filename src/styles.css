@@ -583,3 +583,4 @@ a.button { display:inline-block; text-align:center; }
 .install-banner .install-share { display:inline-block; vertical-align:-2px; }
 @keyframes install-rise { from { opacity:0; transform:translate(-50%,20px); } }
 @media (prefers-reduced-motion:reduce) { .install-banner { animation:none; } }
+.auto-more { display:flex; justify-content:center; min-height:44px; padding:14px 0; }.auto-more-status { color:var(--muted); font:500 11px 'DM Mono',monospace; letter-spacing:.06em; }

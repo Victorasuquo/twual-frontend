@@ -64,7 +64,7 @@ export function AuthCallback() {
     const params = new URLSearchParams(window.location.hash.slice(1))
     window.history.replaceState(null, '', window.location.pathname) // never leave the code in history
     const code = params.get('code'); const failure = params.get('error')
-    if (failure || !code) { setError(failure === 'access_denied' ? 'Google sign-in was cancelled.' : failure === 'google_unavailable' ? 'Google sign-in is not available right now. Please sign in with your email and password.' : failure ? 'Google sign-in did not complete. Please try again.' : 'This sign-in link is incomplete.'); return }
+    if (failure || !code) { setError(failure === 'access_denied' ? 'Google sign-in was cancelled.' : failure === 'google_unavailable' ? 'Google sign-in is not available right now. Please sign in with your email and password.' : failure === 'unsupported_email' ? 'This Google account uses an email address Twual cannot accept (it has emoji or non-Latin characters). Please sign up with another email.' : failure ? 'Google sign-in did not complete. Please try again.' : 'This sign-in link is incomplete.'); return }
     runnerApi.googleExchange(code).then(tokens => { session.set({ access_token: tokens.access_token, refresh_token: tokens.refresh_token }); navigate(safeRedirect(params.get('redirect')), true) }).catch(reason => setError(errorMessage(reason, 'This sign-in link has expired. Please try again.')))
   }, [])
   if (!error) return <AuthFrame kicker="GOOGLE SIGN-IN" title={<>Signing you in<br /><em>one moment.</em></>}><p className="runner-status" aria-busy="true">Checking with Google…</p></AuthFrame>

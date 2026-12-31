@@ -1,5 +1,5 @@
 // Admin console clients (workstream G). Backend: app/routers/admin.py (C), reels/live/collections (D, C).
-import { auth, request, type Opportunity } from '../api'
+import { auth, pageQuery, request, type ApiPage, type Opportunity } from '../api'
 import type { ManagedReel, OrgEvidence, OrgInvitation, OrgMember, Org, OrgStatus, ReelOrientation, ReelStatus } from './orgs'
 
 export type AdminOrg = Org & { members: OrgMember[]; evidence: OrgEvidence[]; pending_invitations?: OrgInvitation[]; domain_match: boolean; counts: { opportunities: number; published: number; reels: number } }
@@ -32,8 +32,9 @@ export const adminApi = {
   suspendOrg: (id: string, reason: string) => post<AdminOrg>(`/admin/organisations/${id}/suspend`, { reason }),
   reinstateOrg: (id: string) => post<AdminOrg>(`/admin/organisations/${id}/reinstate`),
   // Opportunities
-  reviews: () => request<AdminOpportunity[]>('/admin/reviews', { headers: auth() }),
-  published: () => request<AdminOpportunity[]>('/opportunities'),
+  reviews: (offset = 0) => request<ApiPage<AdminOpportunity>>(`/admin/reviews?${pageQuery(offset)}`, { headers: auth() }),
+  /** The admin catalogue, 20 at a time, searched on the server. */
+  opportunities: (status: 'published' | 'pending_review', q: string, offset = 0) => request<ApiPage<AdminOpportunity>>(`/admin/opportunities?${pageQuery(offset, { status, q: q.trim() || undefined })}`, { headers: auth() }),
   approveOpportunity: (id: string) => post<AdminOpportunity>(`/admin/opportunities/${id}/approve`),
   rejectOpportunity: (id: string, reason: string) => post<AdminOpportunity>(`/admin/opportunities/${id}/reject`, { reason }),
   setSponsored: (id: string, sponsored: boolean) => post<{ id: string; sponsored: boolean }>(`/admin/opportunities/${id}/sponsored`, { sponsored }),
